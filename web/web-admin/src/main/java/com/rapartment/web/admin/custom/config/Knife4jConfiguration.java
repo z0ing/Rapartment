@@ -27,7 +27,7 @@ public class Knife4jConfiguration {
 
     @Bean
     public GroupedOpenApi loginAPI() {
-        return GroupedOpenApi.builder().group("后台登陆管理").
+        return GroupedOpenApi.builder().group("后台登录管理").
                 pathsToMatch(
                         "/admin/login/**",
                         "/admin/info"
