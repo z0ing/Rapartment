@@ -4,3 +4,7 @@ server:
 spring:
   profiles:
     active: local   # 激活 local 配置文件，口令都住在那
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl   # 每条 SQL 打到控制台

@@ -22,6 +22,6 @@ public class BaseEntity implements Serializable {
     private Date updateTime;
 
     @TableLogic                                          // 逻辑删除标记：删=改标志位，不出真删
-    @TableField("is_deleted")
+    @TableField(value = "is_deleted",fill = FieldFill.INSERT)
     private Byte isDeleted;
 }

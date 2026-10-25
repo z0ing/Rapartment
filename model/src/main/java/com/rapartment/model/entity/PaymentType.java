@@ -8,7 +8,9 @@ import lombok.Data;
 public class PaymentType extends BaseEntity{
 
     private String name;        // 驼峰自动映射下划线列
+
     private String payMonthCount;
+
     private String additionalInfo;
 
 }
