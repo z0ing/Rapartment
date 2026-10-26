@@ -10,3 +10,4 @@ import org.springframework.stereotype.Service;
 @Service                     // 交给 Spring 容器，Controller 才能 @Autowired 注入
 public class PaymentTypeServiceImpl extends ServiceImpl<PaymentTypeMapper, PaymentType> implements PaymentTypeService {
 }
+

@@ -1,5 +1,6 @@
 package com.rapartment.web.admin.controller.apartment;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.rapartment.model.entity.PaymentType;
 import com.rapartment.web.admin.service.PaymentTypeService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,5 +28,10 @@ public class PaymentTypeController {
     @DeleteMapping("deleteById")             // DELETE /admin/payment/deleteById?id=1
     public void deleteById(@RequestParam Long id) {
         service.removeById(id);              // 配合 @TableLogic 自动变 UPDATE is_deleted
+    }
+
+    @GetMapping("page")
+    public Page<PaymentType> page(@RequestParam Long current, @RequestParam Long size) {
+        return service.page(new Page<>(current, size), null);
     }
 }
