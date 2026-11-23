@@ -24,3 +24,8 @@ target/
 # 前端
 node_modules/
 dist/
+
+# answer-me-with-html 讲解页落盘
+/answers/
+/.trae-html-share-packages/
+/.screenshots/
