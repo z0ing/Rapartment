@@ -46,6 +46,7 @@ public class Knife4jConfiguration {
                         "/admin/label/**",
                         "/admin/facility/**",
                         "/admin/fee/**",
+                        "/admin/feeValue/**",
                         "/admin/attr/**",
                         "/admin/payment/**",
                         "/admin/region/**",

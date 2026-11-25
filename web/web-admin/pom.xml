@@ -16,6 +16,15 @@
         <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.mybatis</groupId>
+            <artifactId>mybatis-spring</artifactId>
+            <version>4.1.0</version>
+            <scope>compile</scope>
+        </dependency>
+    </dependencies>
+
 
     <!-- Spring Boot Maven插件，用于打包可执行的JAR文件 -->
     <build>
