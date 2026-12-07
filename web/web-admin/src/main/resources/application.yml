@@ -4,6 +4,11 @@ server:
 spring:
   profiles:
     active: local   # 激活 local 配置文件，口令都住在那
+  data:
+    redis:
+      host: 192.168.12.129
+      port: 6379
+      database: 0
 
 mybatis-plus:
   configuration:
