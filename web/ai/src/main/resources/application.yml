@@ -1,0 +1,9 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: rapartment-ai
+  profiles:
+    active: local
+  # 端点、密钥与模型名放在 application-local.yml（该文件被 gitignore）

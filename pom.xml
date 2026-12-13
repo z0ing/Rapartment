@@ -35,6 +35,8 @@
         <easycaptcha.version>1.6.2</easycaptcha.version>
         <minio.version>8.2.0</minio.version>
         <knife4j.version>4.5.0</knife4j.version>
+        <!-- 1.0.0 是唯一仍以 Boot 3.4 为基线的 GA；1.0.3 起就要求 Boot 3.5 了 -->
+        <spring-ai.version>1.0.0</spring-ai.version>
         <aliyun.sms.version>2.0.23</aliyun.sms.version>
         <lombok.version>1.18.30</lombok.version>
     </properties>
@@ -42,6 +44,15 @@
     <!--配置dependencyManagement统一管理依赖版本-->
     <dependencyManagement>
         <dependencies>
+            <!--Spring AI：只导 BOM 管版本，具体 starter 由 ai 模块声明-->
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
             <!--mybatis-plus-->
             <!--官方文档：https://baomidou.com/pages/bab2db/ -->
             <dependency>
