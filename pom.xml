@@ -10,9 +10,9 @@
     <packaging>pom</packaging>
 
     <modules>
-        <module>common</module>
-        <module>model</module>
-        <module>web</module>
+        <module>core</module>
+        <module>web-admin</module>
+        <module>ai</module>
     </modules>
 
     <name>rapartment</name>
@@ -30,14 +30,12 @@
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <mybatis-plus.version>3.5.9</mybatis-plus.version>
-        <swagger.version>2.9.2</swagger.version>
         <jwt.version>0.12.7</jwt.version>
         <easycaptcha.version>1.6.2</easycaptcha.version>
         <minio.version>8.2.0</minio.version>
         <knife4j.version>4.5.0</knife4j.version>
         <!-- 1.0.0 是唯一仍以 Boot 3.4 为基线的 GA；1.0.3 起就要求 Boot 3.5 了 -->
         <spring-ai.version>1.0.0</spring-ai.version>
-        <aliyun.sms.version>2.0.23</aliyun.sms.version>
         <lombok.version>1.18.30</lombok.version>
     </properties>
 
@@ -95,13 +93,6 @@
                 <version>${jwt.version}</version>
             </dependency>
 
-            <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-devtools</artifactId>
-                <scope>runtime</scope>
-                <optional>true</optional>
-            </dependency>
-
             <!--图形验证码-->
             <!--官方文档：https://gitee.com/ele-admin/EasyCaptcha -->
             <dependency>
@@ -118,13 +109,6 @@
                 <version>${minio.version}</version>
             </dependency>
 
-            <!--阿里云短信客户端，用于发送短信验证码-->
-            <!--官方文档：https://help.aliyun.com/document_detail/215759.html?spm=a2c4g.215759.0.0.49f32807f4Yc0y -->
-            <dependency>
-                <groupId>com.aliyun</groupId>
-                <artifactId>dysmsapi20170525</artifactId>
-                <version>${aliyun.sms.version}</version>
-            </dependency>
         </dependencies>
     </dependencyManagement>
 
