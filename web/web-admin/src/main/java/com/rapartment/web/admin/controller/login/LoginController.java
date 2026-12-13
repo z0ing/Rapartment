@@ -10,8 +10,6 @@ import com.rapartment.web.admin.vo.system.user.SystemUserInfoVo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.awt.*;
-
 @RestController
 @RequestMapping("/admin")
 public class LoginController {
@@ -27,6 +25,12 @@ public class LoginController {
     @PostMapping("login")
     public Result<String> login(@RequestBody LoginVo loginVo) {
         return Result.ok(service.login(loginVo));
+    }
+
+    @PostMapping("login/logout")
+    public Result<Void> logout(@RequestHeader(value = "access-token", required = false) String token) {
+        service.logout(token);
+        return Result.ok();
     }
 
     @GetMapping("info")

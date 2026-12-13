@@ -10,5 +10,7 @@ public interface LoginService {
 
     String login(LoginVo loginVo);
 
+    void logout(String token);
+
     SystemUserInfoVo getUserInfoById(Long userId);
 }

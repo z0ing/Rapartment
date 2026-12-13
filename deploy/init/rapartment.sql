@@ -5772,8 +5772,8 @@ CREATE TABLE `system_user`  (
 -- ----------------------------
 -- Records of system_user
 -- ----------------------------
-INSERT INTO `system_user` VALUES (1, 'admin', 'e10adc3949ba59abbe56e057f20f883e', '管理员', 0, '18888888888', NULL, NULL, 6, 1, '2023-08-10 17:13:00', '2023-08-19 23:30:48', 0);
-INSERT INTO `system_user` VALUES (2, 'user', 'e10adc3949ba59abbe56e057f20f883e', '用户', 1, '13666666666', NULL, NULL, 7, 1, '2023-08-19 16:53:53', NULL, 0);
+INSERT INTO `system_user` VALUES (1, 'admin', '$2a$10$cVNTKphFazK6L4by9UCYKuGpFi/TodIdOAYcKPnqpvhGbYOIxzQbS', '管理员', 0, '18888888888', NULL, NULL, 6, 1, '2023-08-10 17:13:00', '2023-08-19 23:30:48', 0);
+INSERT INTO `system_user` VALUES (2, 'user', '$2a$10$cVNTKphFazK6L4by9UCYKuGpFi/TodIdOAYcKPnqpvhGbYOIxzQbS', '用户', 1, '13666666666', NULL, NULL, 7, 1, '2023-08-19 16:53:53', NULL, 0);
 
 -- ----------------------------
 -- Table structure for user_info

@@ -13,10 +13,11 @@ import com.rapartment.web.admin.vo.login.CaptchaVo;
 import com.rapartment.web.admin.vo.login.LoginVo;
 import com.rapartment.web.admin.vo.system.user.SystemUserInfoVo;
 import com.wf.captcha.SpecCaptcha;
+import io.jsonwebtoken.Claims;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.util.DigestUtils;
 import org.springframework.util.StringUtils;
 
 import java.util.UUID;
@@ -24,6 +25,8 @@ import java.util.concurrent.TimeUnit;
 
 @Service
 public class LoginServiceImpl implements LoginService {
+
+    private static final BCryptPasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
 
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
@@ -70,13 +73,34 @@ public class LoginServiceImpl implements LoginService {
             throw new LeaseException(ResultCodeEnum.ADMIN_ACCOUNT_DISABLED_ERROR);
         }
 
-        if (!systemUser.getPassword().equals(DigestUtils.md5DigestAsHex(loginVo.getPassword().getBytes()))) {
+        if (!PASSWORD_ENCODER.matches(loginVo.getPassword(), systemUser.getPassword())) {
             throw new LeaseException(ResultCodeEnum.ADMIN_ACCOUNT_ERROR);
         }
 
         //签发token
-        return JwtUtil.createToken(systemUser.getId(), systemUser.getUsername());
+        String token = JwtUtil.createToken(systemUser.getId(), systemUser.getUsername());
 
+        //登录态落 Redis：token 本身撤不掉，靠这个键的存在与否决定它还灵不灵
+        stringRedisTemplate.opsForValue().set(RedisConstant.ADMIN_TOKEN_PREFIX + systemUser.getId(),
+                token, RedisConstant.ADMIN_SESSION_TTL_SEC, TimeUnit.SECONDS);
+
+        return token;
+
+    }
+
+    @Override
+    public void logout(String token) {
+        if (!StringUtils.hasLength(token)) {
+            return;
+        }
+        Claims claims = JwtUtil.parseToken(token);
+        Long userId = claims.get("userId", Long.class);
+        String sessionKey = RedisConstant.ADMIN_TOKEN_PREFIX + userId;
+        // 比对后再删：A 设备的登出不能踢掉 B 设备刚签发的新 token
+        String cached = stringRedisTemplate.opsForValue().get(sessionKey);
+        if (token.equals(cached)) {
+            stringRedisTemplate.delete(sessionKey);
+        }
     }
 
     @Override
