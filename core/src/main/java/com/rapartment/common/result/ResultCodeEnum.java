@@ -8,13 +8,9 @@ public enum ResultCodeEnum {
     SUCCESS(200, "成功"),
     FAIL(201, "失败"),
     PARAM_ERROR(202, "参数不正确"),
-    SERVICE_ERROR(203, "服务异常"),
     DATA_ERROR(204, "数据异常"),
-    ILLEGAL_REQUEST(205, "非法请求"),
     REPEAT_SUBMIT(206, "重复提交"),
-    DELETE_ERROR(207, "请先删除子集"),
 
-    ADMIN_ACCOUNT_EXIST_ERROR(301, "账号已存在"),
     ADMIN_CAPTCHA_CODE_ERROR(302, "验证码错误"),
     ADMIN_CAPTCHA_CODE_EXPIRED(303, "验证码已过期"),
     ADMIN_CAPTCHA_CODE_NOT_FOUND(304, "未输入验证码"),
