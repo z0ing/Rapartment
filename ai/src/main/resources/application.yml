@@ -5,5 +5,18 @@ spring:
   application:
     name: rapartment-ai
   profiles:
-    active: local
-  # 端点、密钥与模型名放在 application-local.yml（该文件被 gitignore）
+    active: local   # 端点、密钥、数据源住 application-local.yml（被 gitignore）
+  servlet:
+    multipart:
+      # Boot 默认单文件 1MB，合同扫描件/带插图的 docx 随手就超；上限即「大小校验」这一道
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+minio:
+  # 标识符明文（命名规范可在可运行产物里肉眼校验）；账号口令两行进 local
+  endpoint: http://192.168.12.129:9000
+  bucket-name: rapartment
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl   # 上传落库的 SQL 要能在控制台看见

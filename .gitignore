@@ -32,3 +32,7 @@ dist/
 
 # 链路最小核心参考 demo（学习产物，不进库）
 /demos/
+
+# 本机页面文件偏小，Java 进程被 OOM 打死时会在工作目录留下崩溃转储（步骤 9 手工删过 4 个）
+hs_err_pid*.log
+replay_pid*.log

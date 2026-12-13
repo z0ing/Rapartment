@@ -5824,4 +5824,23 @@ INSERT INTO `view_appointment` VALUES (2, 2, '李四', '13666666666', 9, '2023-0
 INSERT INTO `view_appointment` VALUES (10, 7, '张三', '13888888888', 9, '2023-08-14 15:40:00', '无', 1, '2023-08-14 12:44:50', '2023-08-14 15:10:04', 0);
 INSERT INTO `view_appointment` VALUES (11, 7, '张三', '13888888888', 10, '2023-08-14 14:45:20', '', 1, '2023-08-14 12:45:51', '2023-08-14 14:49:58', 0);
 
+-- ----------------------------
+-- Table structure for contract_file
+-- b5④ 新增：合同原件在对象存储的登记册。字节不住这里，只住 object_key
+-- ----------------------------
+DROP TABLE IF EXISTS `contract_file`;
+CREATE TABLE `contract_file`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '合同文件id',
+  `original_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '上传时的原始文件名（仅展示，不参与寻址）',
+  `bucket` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '对象存储桶名',
+  `object_key` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '桶内对象键：contract/日期/UUID.后缀，原文件名不出现在这里',
+  `file_ext` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '小写后缀，决定正文抽取走 POI 还是 PDFBox',
+  `content_type` varchar(127) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '客户端申报的 MIME，不可信，只作记录',
+  `file_size` bigint NOT NULL COMMENT '字节数',
+  `create_time` timestamp NULL DEFAULT NULL COMMENT '创建时间',
+  `update_time` timestamp NULL DEFAULT NULL COMMENT '更新时间',
+  `is_deleted` tinyint NULL DEFAULT 0 COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '合同原件登记表' ROW_FORMAT = DYNAMIC;
+
 SET FOREIGN_KEY_CHECKS = 1;
