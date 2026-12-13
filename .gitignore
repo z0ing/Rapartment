@@ -29,3 +29,6 @@ dist/
 /answers/
 /.trae-html-share-packages/
 /.screenshots/
+
+# 链路最小核心参考 demo（学习产物，不进库）
+/demos/
