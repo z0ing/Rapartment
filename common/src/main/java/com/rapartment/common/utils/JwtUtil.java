@@ -27,22 +27,22 @@ public class JwtUtil {
     //createToken / parseToken
     public static String createToken(Long userId,String username) {
         return Jwts.builder()
-                .setSubject("LOGIN_USER")
-                .setExpiration(new Date(System.currentTimeMillis() + 3600000 * 24 * 365L))
+                .subject("LOGIN_USER")
+                .expiration(new Date(System.currentTimeMillis() + 3600000 * 24 * 365L))
                 .claim("userId",userId)
                 .claim("username",username)
-                .signWith(secretKey, SignatureAlgorithm.HS256)
+                .signWith(secretKey, Jwts.SIG.HS256)
                 .compact();
     }
 
     public static Claims parseToken(String token){
         if(token == null) throw new LeaseException(ResultCodeEnum.ADMIN_LOGIN_AUTH);
         try {
-            Jws<Claims> claimsJws = Jwts.parserBuilder()
-                    .setSigningKey(secretKey)
+            Jws<Claims> claimsJws = Jwts.parser()
+                    .verifyWith(secretKey)
                     .build()
-                    .parseClaimsJws(token);
-            return claimsJws.getBody();
+                    .parseSignedClaims(token);
+            return claimsJws.getPayload();
         } catch (ExpiredJwtException e) {
             throw new LeaseException(ResultCodeEnum.TOKEN_EXPIRED);
         } catch (JwtException e) {
