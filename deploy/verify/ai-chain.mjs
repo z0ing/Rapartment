@@ -34,6 +34,15 @@ function get(p) {
     }).on('error', reject);
   });
 }
+function postJson(p) {
+  return new Promise((resolve, reject) => {
+    const r = http.request(BASE + p, { method: 'POST', headers: { 'content-length': 0 } }, res => {
+      let out = ''; res.setEncoding('utf8');
+      res.on('data', c => out += c); res.on('end', () => resolve(JSON.parse(out)));
+    });
+    r.on('error', reject); r.end();
+  });
+}
 const json = async (p) => JSON.parse(await get(p));
 const up = async (name, buf, ctype) => JSON.parse(await postFile(name, buf, ctype));
 const read = (rel) => fs.readFileSync(path.join(SAMPLES, rel));
@@ -52,12 +61,14 @@ const cases = [
   { file: 'contract-sample.pdf', ext: 'pdf', must: 'HOUSE LEASE AGREEMENT' },
   { file: 'contract-sample.txt', ext: 'txt', must: '纯文本' },
 ];
+let docxId = null;
 for (const c of cases) {
   const buf = read(c.file);
   const r = await up(c.file, buf, 'application/octet-stream');
   check(`${c.ext} 上传登记`, r.code === 200 && r.data?.id > 0 && r.data.objectKey.startsWith('contract/'),
     r.data ? `id=${r.data.id} ${r.data.objectKey}` : JSON.stringify(r));
   if (!r.data) { fail++; continue; }
+  if (c.ext === 'docx') docxId = r.data.id;
 
   const back = await json('/ai/contract/' + r.data.id);
   check(`${c.ext} 库里回读`, back.code === 200 && back.data.objectKey === r.data.objectKey
@@ -86,6 +97,29 @@ const fake = await up('broken.docx', Buffer.from('this is not a zip package at a
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 const fakeText = fake.data ? await json('/ai/contract/' + fake.data.id + '/text') : { code: -1 };
 check('坏包抽取 706', fakeText.code === 706, JSON.stringify(fakeText));
+
+// ---- b5⑦ 审核链 ----
+// REVIEW_MODE=real   ：走 application-local.yml 的真端点，断言出报告、风险点全部可回指
+// REVIEW_MODE=mocked ：把 ai 的 base-url 指到 mock-llm.mjs——它故意掺一条 ruleId=extra 的编造风险，
+//                     真上游答得规矩时看不到「置信度被扣分」这条路，所以两种模式都得跑
+const REVIEW_MODE = process.env.REVIEW_MODE || 'real';
+const review = await postJson('/ai/contract/' + docxId + '/review');
+const findings = JSON.parse(review.data?.findings ?? '[]');
+check('审核出报告', review.code === 200 && review.data?.status === 1 && findings.length > 0,
+  `status=${review.data?.status} 命中规则 ${review.data?.ruleHits} 条 风险点 ${findings.length} 条`);
+if (REVIEW_MODE === 'mocked') {
+  check('置信度按依据回指扣分', findings.some(f => f.ruleId === 'extra')
+    && +review.data?.confidence > 0 && +review.data?.confidence < 1,
+    `confidence=${review.data?.confidence}（${findings.filter(f => f.ruleId !== 'extra').length}/${findings.length} 条可回指）`);
+} else {
+  check('真上游风险点全部可回指', +review.data?.confidence > 0 && +review.data?.confidence <= 1
+    && findings.every(f => f.clause && f.ruleId), `confidence=${review.data?.confidence}`);
+}
+check('耗时与 token 落库', review.data?.elapsedMs > 0 && review.data?.promptTokens > 0
+  && review.data?.completionTokens > 0,
+  `${review.data?.elapsedMs}ms tokens ${review.data?.promptTokens}/${review.data?.completionTokens} model=${review.data?.model}`);
+const noFile = await postJson('/ai/contract/9999999/review');
+check('审核不存在的合同 704', noFile.code === 704, JSON.stringify(noFile));
 
 console.log(fail === 0 ? '\n全部通过' : `\n失败 ${fail} 项`);
 process.exit(fail === 0 ? 0 : 1);

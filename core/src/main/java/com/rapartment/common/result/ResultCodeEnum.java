@@ -30,7 +30,8 @@ public enum ResultCodeEnum {
     FILE_TOO_LARGE(703, "文件超过大小上限"),
     CONTRACT_FILE_NOT_FOUND(704, "合同文件不存在"),
     FILE_STORAGE_ERROR(705, "对象存储不可用"),
-    FILE_EXTRACT_ERROR(706, "合同正文抽取失败");
+    FILE_EXTRACT_ERROR(706, "合同正文抽取失败"),
+    REVIEW_NO_REPORT(707, "审核未产出报告");
 
     private Integer code;
     private String message;

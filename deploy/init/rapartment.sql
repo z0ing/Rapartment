@@ -5843,4 +5843,29 @@ CREATE TABLE `contract_file`  (
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '合同原件登记表' ROW_FORMAT = DYNAMIC;
 
+-- ----------------------------
+-- Table structure for contract_review
+-- b5⑦ 新增：审核报告。一次审核一行，重试就多一行（幂等与快照是 b7 的事）
+-- 耗时与 token 一起落，b8 的三数（准确率/耗时/token）直接 aggregate 这张表
+-- ----------------------------
+DROP TABLE IF EXISTS `contract_review`;
+CREATE TABLE `contract_review`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '审核报告id',
+  `contract_file_id` bigint NOT NULL COMMENT '被审核的 contract_file.id',
+  `status` tinyint NOT NULL COMMENT '审核结果（1:审核成功，2:审核未产出报告）',
+  `model` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '实际用的模型名',
+  `findings` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '风险点 JSON 数组，解析后的结构化结果',
+  `confidence` decimal(4, 3) NULL DEFAULT NULL COMMENT '有可核验依据的风险点占比，0.000-1.000；不取模型自报分数',
+  `rule_hits` int NULL DEFAULT NULL COMMENT '本次检索命中的规则条数',
+  `prompt_tokens` int NULL DEFAULT NULL COMMENT '上游回传的输入 token 数，取不到为 NULL',
+  `completion_tokens` int NULL DEFAULT NULL COMMENT '上游回传的输出 token 数',
+  `elapsed_ms` bigint NULL DEFAULT NULL COMMENT '从取正文到出报告的总耗时',
+  `error_msg` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '未产出报告的原因摘要，堆栈只进日志',
+  `create_time` timestamp NULL DEFAULT NULL COMMENT '创建时间',
+  `update_time` timestamp NULL DEFAULT NULL COMMENT '更新时间',
+  `is_deleted` tinyint NULL DEFAULT 0 COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_contract_file`(`contract_file_id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '合同审核报告表' ROW_FORMAT = DYNAMIC;
+
 SET FOREIGN_KEY_CHECKS = 1;
