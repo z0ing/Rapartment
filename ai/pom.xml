@@ -52,6 +52,13 @@
             <artifactId>pdfbox</artifactId>
         </dependency>
 
+        <!-- b6：工具经 MCP server 暴露给引擎侧。1.0 GA 的 webmvc 版走 SSE（/sse + /mcp/message），
+             与本模块已有的 spring-boot-starter-web 同一个 servlet 容器，不额外开端口 -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
+        </dependency>
+
         <!-- 审核链要在本进程落库（contract_file），驱动只在本模块声明 -->
         <dependency>
             <groupId>com.mysql</groupId>

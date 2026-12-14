@@ -4,8 +4,19 @@ server:
 spring:
   application:
     name: rapartment-ai
+  config:
+    # 规则库单独成文件、单独导：加一条风险条款只动 clause-rules.yml，不碰 Java（见文件头注释）
+    import: classpath:clause-rules.yml
   profiles:
     active: local   # 端点、密钥、数据源住 application-local.yml（被 gitignore）
+  ai:
+    mcp:
+      server:
+        # 端点走默认值：GET /sse 建流，POST /mcp/message 收 JSON-RPC（baseUrl/sseEndpoint 均可改）
+        name: rapartment-contract-audit
+        version: 0.1.0
+        instructions: 提供合同正文抽取、风险条款检索两类工具，供引擎侧在出报告前取依据。工具只读，不写库。
+        type: sync
   servlet:
     multipart:
       # Boot 默认单文件 1MB，合同扫描件/带插图的 docx 随手就超；上限即「大小校验」这一道
