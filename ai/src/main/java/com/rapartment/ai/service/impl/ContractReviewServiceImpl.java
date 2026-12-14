@@ -143,10 +143,20 @@ public class ContractReviewServiceImpl implements ContractReviewService {
                 .divide(BigDecimal.valueOf(findings.size()), 3, RoundingMode.HALF_UP);
     }
 
+    /**
+     * 失败原因串整条 cause 链，而不是只取根因。
+     * 实测教训：只取根因时库里留下的是孤零零一句「ClosedChannelException」，
+     * 看不出打到了哪个地址；「I/O error on POST request for http://…」在中层而不是根因上。
+     */
     private static String brief(Throwable e) {
-        Throwable root = e;
-        while (root.getCause() != null && root.getCause() != root) root = root.getCause();
-        String msg = root.getMessage() == null ? root.getClass().getSimpleName() : root.getMessage();
-        return msg.length() <= ERROR_MSG_MAX_CHARS ? msg : msg.substring(0, ERROR_MSG_MAX_CHARS);
+        StringBuilder chain = new StringBuilder();
+        Throwable t = e;
+        while (t != null && chain.length() < ERROR_MSG_MAX_CHARS) {
+            if (chain.length() > 0) chain.append(" ← ");
+            chain.append(t.getClass().getSimpleName());
+            if (t.getMessage() != null) chain.append(": ").append(t.getMessage());
+            t = t.getCause() == t ? null : t.getCause();
+        }
+        return chain.length() <= ERROR_MSG_MAX_CHARS ? chain.toString() : chain.substring(0, ERROR_MSG_MAX_CHARS);
     }
 }

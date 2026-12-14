@@ -101,25 +101,37 @@ check('坏包抽取 706', fakeText.code === 706, JSON.stringify(fakeText));
 // ---- b5⑦ 审核链 ----
 // REVIEW_MODE=real   ：走 application-local.yml 的真端点，断言出报告、风险点全部可回指
 // REVIEW_MODE=mocked ：把 ai 的 base-url 指到 mock-llm.mjs——它故意掺一条 ruleId=extra 的编造风险，
-//                     真上游答得规矩时看不到「置信度被扣分」这条路，所以两种模式都得跑
+//                     真上游答得规矩时看不到「置信度被扣分」那条路，所以两种模式都得跑
+// REVIEW_MODE=fail   ：上游根本没交出可解析的报告（base-url 指向没人监听的端口，
+//                     或 mock 开 MOCK_MODE=prose 只说人话）——此时接口返 707，
+//                     但库里必须照样有一行 status=2 的留痕（这一条靠 JdbcRun 查）
 const REVIEW_MODE = process.env.REVIEW_MODE || 'real';
 const review = await postJson('/ai/contract/' + docxId + '/review');
-const findings = JSON.parse(review.data?.findings ?? '[]');
-check('审核出报告', review.code === 200 && review.data?.status === 1 && findings.length > 0,
-  `status=${review.data?.status} 命中规则 ${review.data?.ruleHits} 条 风险点 ${findings.length} 条`);
-if (REVIEW_MODE === 'mocked') {
-  check('置信度按依据回指扣分', findings.some(f => f.ruleId === 'extra')
-    && +review.data?.confidence > 0 && +review.data?.confidence < 1,
-    `confidence=${review.data?.confidence}（${findings.filter(f => f.ruleId !== 'extra').length}/${findings.length} 条可回指）`);
+if (REVIEW_MODE === 'fail') {
+  const body = JSON.stringify(review);
+  check('上游未产出报告 → 707', review.code === 707, body);
+  check('失败不把堆栈透给调用方', !/at com\.|Exception|Caused by/.test(body), body.slice(0, 60));
 } else {
-  check('真上游风险点全部可回指', +review.data?.confidence > 0 && +review.data?.confidence <= 1
-    && findings.every(f => f.clause && f.ruleId), `confidence=${review.data?.confidence}`);
+  const findings = JSON.parse(review.data?.findings ?? '[]');
+  check('审核出报告', review.code === 200 && review.data?.status === 1 && findings.length > 0,
+    `status=${review.data?.status} 命中规则 ${review.data?.ruleHits} 条 风险点 ${findings.length} 条`);
+  if (REVIEW_MODE === 'mocked') {
+    check('置信度按依据回指扣分', findings.some(f => f.ruleId === 'extra')
+      && +review.data?.confidence > 0 && +review.data?.confidence < 1,
+      `confidence=${review.data?.confidence}（${findings.filter(f => f.ruleId !== 'extra').length}/${findings.length} 条可回指）`);
+  } else {
+    check('真上游风险点全部可回指', +review.data?.confidence > 0 && +review.data?.confidence <= 1
+      && findings.every(f => f.clause && f.ruleId), `confidence=${review.data?.confidence}`);
+  }
+  check('耗时与 token 落库', review.data?.elapsedMs > 0 && review.data?.promptTokens > 0
+    && review.data?.completionTokens > 0,
+    `${review.data?.elapsedMs}ms tokens ${review.data?.promptTokens}/${review.data?.completionTokens} model=${review.data?.model}`);
 }
-check('耗时与 token 落库', review.data?.elapsedMs > 0 && review.data?.promptTokens > 0
-  && review.data?.completionTokens > 0,
-  `${review.data?.elapsedMs}ms tokens ${review.data?.promptTokens}/${review.data?.completionTokens} model=${review.data?.model}`);
+// 这两种情况根本没进审核，不该产生报告行（返回码可验，行数用 JdbcRun 复核）
 const noFile = await postJson('/ai/contract/9999999/review');
 check('审核不存在的合同 704', noFile.code === 704, JSON.stringify(noFile));
+const brokenReview = await postJson('/ai/contract/' + fake.data.id + '/review');
+check('抽不出正文的合同 706', brokenReview.code === 706, JSON.stringify(brokenReview));
 
 console.log(fail === 0 ? '\n全部通过' : `\n失败 ${fail} 项`);
 process.exit(fail === 0 ? 0 : 1);

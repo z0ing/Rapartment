@@ -3,11 +3,13 @@
 // 这些跟模型答得好不好是两回事；没有 key 也能把它们全跑一遍，等 key 到位只剩「答得对不对」。
 // 用法：node deploy/verify/mock-llm.mjs [端口，默认 9099]
 //      起 ai 时加 --spring.ai.openai.base-url=http://127.0.0.1:9099
+//      MOCK_MODE=prose 时只回一句人话（不带 JSON），用来验「上游答了但报告解析不出来」这条失败路
 // 它刻意做两件事：把回复裹在 ```json 围栏里（验围栏剥离），并掺一条 ruleId=extra 的编造风险
 // （验置信度真的会因为对不上原文而掉下来，而不是恒等于 1）。
 import http from 'http';
 
 const PORT = +(process.argv[2] || 9099);
+const PROSE = process.env.MOCK_MODE === 'prose';
 
 function findings(prompt) {
   // 必须逐行取：[^]* 与 .* 都会跨行贪婪吞掉后面的命中，5 条会变成 1 条超长 clause
@@ -40,7 +42,9 @@ const server = http.createServer((req, res) => {
     const body = JSON.parse(raw);
     // 装配提示里最后一段用户消息才是含命中清单的那条
     const user = [...(body.messages || [])].reverse().find(m => m.role === 'user')?.content || '';
-    const content = '```json\n' + JSON.stringify(findings(user), null, 1) + '\n```';
+    const content = PROSE
+      ? '这份合同整体风险不大，建议双方就条款另行协商。（故意不吐 JSON 数组）'
+      : '```json\n' + JSON.stringify(findings(user), null, 1) + '\n```';
     const promptTokens = Math.ceil(user.length / 2) + 40;
     const completionTokens = Math.ceil(content.length / 2);
     res.writeHead(200, { 'content-type': 'application/json' });

@@ -16,6 +16,7 @@ import java.util.List;
  *   java -cp ~/.m2/repository/com/mysql/mysql-connector-j/9.1.0/mysql-connector-j-9.1.0.jar \
  *        deploy/verify/JdbcRun.java --file deploy/init/rapartment.sql --only contract_file
  *   java -cp <同上> deploy/verify/JdbcRun.java --query 'select id, object_key, file_size from contract_file'
+ *   java -cp <同上> deploy/verify/JdbcRun.java --update 'delete from contract_review where id = 1'
  *
  * --only 的意义：整份 rapartment.sql 是带 DROP TABLE 的种子转储，在跑着数据的库上全量重放等于重置环境；
  * 增表时只挑出目标表那几条执行，DDL 的唯一出处仍然是 init 转储本身。
@@ -24,12 +25,13 @@ public class JdbcRun {
 
     public static void main(String[] args) throws Exception {
         String url = env("DB_URL"), user = env("DB_USER"), pass = env("DB_PASS");
-        String file = null, only = null, query = null;
+        String file = null, only = null, query = null, update = null;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--file" -> file = args[++i];
                 case "--only" -> only = args[++i];
                 case "--query" -> query = args[++i];
+                case "--update" -> update = args[++i];
                 default -> throw new IllegalArgumentException("未知参数: " + args[i]);
             }
         }
@@ -42,6 +44,12 @@ public class JdbcRun {
             }
             if (query != null) {
                 runQuery(c, query);
+            }
+            // 删自己跑测留下的脏行用的；没有 --query/--file 时不会碰库
+            if (update != null) {
+                try (Statement s = c.createStatement()) {
+                    System.out.println("影响行数: " + s.executeUpdate(update));
+                }
             }
         }
     }
