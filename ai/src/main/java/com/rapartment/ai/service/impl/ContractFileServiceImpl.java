@@ -2,11 +2,13 @@ package com.rapartment.ai.service.impl;
 
 import com.rapartment.ai.config.MinioProperties;
 import com.rapartment.ai.service.ContractFileService;
+import com.rapartment.ai.service.ContractTextExtractor;
 import com.rapartment.common.exception.LeaseException;
 import com.rapartment.common.result.ResultCodeEnum;
 import com.rapartment.model.entity.ContractFile;
 import com.rapartment.model.mapper.ContractFileMapper;
 import io.minio.BucketExistsArgs;
+import io.minio.GetObjectArgs;
 import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
@@ -16,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Set;
@@ -39,6 +42,9 @@ public class ContractFileServiceImpl implements ContractFileService {
 
     @Autowired
     private ContractFileMapper contractFileMapper;
+
+    @Autowired
+    private ContractTextExtractor extractor;
 
     @Override
     public ContractFile upload(MultipartFile file) {
@@ -75,6 +81,25 @@ public class ContractFileServiceImpl implements ContractFileService {
         ContractFile record = contractFileMapper.selectById(id);
         if (record == null) throw new LeaseException(ResultCodeEnum.CONTRACT_FILE_NOT_FOUND);
         return record;
+    }
+
+    @Override
+    public String extractText(Long id) {
+        ContractFile record = requireById(id);
+        return extractor.extract(record.getFileExt(), readFromBucket(record));
+    }
+
+    /** 桶是私有的，取字节只能带着密钥走 SDK——这也是④里不给匿名读策略的代价与回报 */
+    private byte[] readFromBucket(ContractFile record) {
+        try (InputStream in = minioClient.getObject(GetObjectArgs.builder()
+                .bucket(record.getBucket())
+                .object(record.getObjectKey())
+                .build())) {
+            return in.readAllBytes();
+        } catch (Exception e) {
+            log.error("对象存储读取失败 bucket={} objectKey={}", record.getBucket(), record.getObjectKey(), e);
+            throw new LeaseException(ResultCodeEnum.FILE_STORAGE_ERROR);
+        }
     }
 
     private void putToBucket(MultipartFile file, String objectKey) {

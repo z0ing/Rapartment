@@ -9,4 +9,7 @@ public interface ContractFileService {
     ContractFile upload(MultipartFile file);
 
     ContractFile requireById(Long id);
+
+    /** 从桶里取回原件字节，抽成正文（b5⑤）；b5⑦ 的装配阶段调的就是它 */
+    String extractText(Long id);
 }

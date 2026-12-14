@@ -33,6 +33,9 @@
         <jwt.version>0.12.7</jwt.version>
         <easycaptcha.version>1.6.2</easycaptcha.version>
         <minio.version>8.2.0</minio.version>
+        <!-- 正文抽取（b5⑤）：docx 走 POI，pdf 走 PDFBox -->
+        <poi.version>5.2.5</poi.version>
+        <pdfbox.version>3.0.3</pdfbox.version>
         <knife4j.version>4.5.0</knife4j.version>
         <!-- 1.0.0 是唯一仍以 Boot 3.4 为基线的 GA；1.0.3 起就要求 Boot 3.5 了 -->
         <spring-ai.version>1.0.0</spring-ai.version>
@@ -107,6 +110,19 @@
                 <groupId>io.minio</groupId>
                 <artifactId>minio</artifactId>
                 <version>${minio.version}</version>
+            </dependency>
+
+            <!-- 合同正文抽取：poi-ooxml 读 docx，pdfbox 读 pdf，都只在 ai 模块被声明 -->
+            <!-- POI 5.2.5 是本地仓库里已有的版本，C 盘只剩几百兆，不追新 -->
+            <dependency>
+                <groupId>org.apache.poi</groupId>
+                <artifactId>poi-ooxml</artifactId>
+                <version>${poi.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.pdfbox</groupId>
+                <artifactId>pdfbox</artifactId>
+                <version>${pdfbox.version}</version>
             </dependency>
 
         </dependencies>

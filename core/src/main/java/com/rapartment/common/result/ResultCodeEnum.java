@@ -29,7 +29,8 @@ public enum ResultCodeEnum {
     FILE_TYPE_NOT_SUPPORTED(702, "文件类型不在白名单"),
     FILE_TOO_LARGE(703, "文件超过大小上限"),
     CONTRACT_FILE_NOT_FOUND(704, "合同文件不存在"),
-    FILE_STORAGE_ERROR(705, "对象存储不可用");
+    FILE_STORAGE_ERROR(705, "对象存储不可用"),
+    FILE_EXTRACT_ERROR(706, "合同正文抽取失败");
 
     private Integer code;
     private String message;

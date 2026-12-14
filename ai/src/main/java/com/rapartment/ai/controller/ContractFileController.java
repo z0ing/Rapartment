@@ -25,9 +25,15 @@ public class ContractFileController {
         return Result.ok(contractFileService.upload(file));
     }
 
-    /** 回读，证明「落库」不是只写在日志里；桶里的字节另用 S3 签名请求验，不在这条链上开放下载 */
+    /** 回读，证明「落库」不是只写在日志里；原件字节不在这条链上开放下载 */
     @GetMapping("{id}")
     public Result<ContractFile> detail(@PathVariable Long id) {
         return Result.ok(contractFileService.requireById(id));
+    }
+
+    /** b5⑤：服务端带着密钥从私有桶取回原件，抽成正文返回。抽取结果不落库，随时能重算 */
+    @GetMapping("{id}/text")
+    public Result<String> text(@PathVariable Long id) {
+        return Result.ok(contractFileService.extractText(id));
     }
 }
