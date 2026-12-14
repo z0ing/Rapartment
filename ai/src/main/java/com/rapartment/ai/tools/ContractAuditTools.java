@@ -2,6 +2,7 @@ package com.rapartment.ai.tools;
 
 import com.rapartment.ai.knowledge.ClauseHit;
 import com.rapartment.ai.knowledge.ClauseRetriever;
+import com.rapartment.ai.knowledge.ClauseRule;
 import com.rapartment.ai.service.ContractFileService;
 import org.springframework.ai.tool.annotation.Tool;
 
@@ -34,5 +35,14 @@ public class ContractAuditTools {
     @Tool(description = "在合同正文里检索风险条款，返回命中的条款、原文片段、风险等级、法律依据要点与修改建议。检索只做词面与正则匹配，未命中不等于无风险")
     public List<ClauseHit> riskClauseHits(String contractText) {
         return clauseRetriever.retrieve(contractText);
+    }
+
+    /**
+     * 第三个工具：b6③ 的物证。加它只在本类多了一个方法——
+     * McpToolConfiguration 的注册处、审核链主流程、上传与抽取服务全部零改动。
+     */
+    @Tool(description = "列出条款风险规则库的目录，含每条规则的编号、标题、风险等级与修改建议。risk 传 高/中/低 只看一档，传空返回全部")
+    public List<ClauseRule> riskRuleCatalog(String risk) {
+        return clauseRetriever.catalog(risk);
     }
 }

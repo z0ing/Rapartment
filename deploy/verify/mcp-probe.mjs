@@ -100,7 +100,8 @@ await rpc(null, 'notifications/initialized', {});
 
 const list = await result(2, 'tools/list', {});
 const names = list.tools.map(t => t.name);
-check('tools/list 两个工具', names.includes('contractText') && names.includes('riskClauseHits'), names.join(' | '));
+check('tools/list 三个工具', names.length === 3 && names.includes('contractText')
+  && names.includes('riskClauseHits') && names.includes('riskRuleCatalog'), names.join(' | '));
 check('工具带中文描述与入参 schema',
   list.tools.every(t => (t.description || '').length > 10 && t.inputSchema?.type === 'object'),
   list.tools.map(t => Object.keys(t.inputSchema?.properties || {}).join(',')).join(' / '));
@@ -141,6 +142,13 @@ const real = await result(7, 'tools/call', { name: 'riskClauseHits', arguments: 
 const realIds = JSON.parse(real.content[0].text).map(h => h.ruleId).sort();
 const want = ['jurisdiction-clause', 'penalty-daily-rate', 'repair-shifted-to-tenant', 'rent-prepay-all', 'unrestricted-entry'].sort();
 check('真样本命中集合精确（无误报）', JSON.stringify(realIds) === JSON.stringify(want), realIds.join(' | '));
+
+// 第三个工具（b6③）：注册处与主流程都没动，只给工具类加了一个方法
+const cat = await result(8, 'tools/call', { name: 'riskRuleCatalog', arguments: { risk: '高' } });
+const high = JSON.parse(cat.content[0].text);
+const all = JSON.parse((await result(9, 'tools/call', { name: 'riskRuleCatalog', arguments: { risk: '' } })).content[0].text);
+check('目录工具可按风险档筛', high.length > 0 && high.every(r => r.risk === '高') && all.length > high.length,
+  `高 ${high.length} 条 / 全量 ${all.length} 条`);
 
 console.log(fail === 0 ? '\n全部通过' : `\n失败 ${fail} 项`);
 process.exit(fail === 0 ? 0 : 1);
