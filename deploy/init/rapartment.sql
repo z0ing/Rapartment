@@ -4134,48 +4134,52 @@ CREATE TABLE `graph_info`  (
 -- ----------------------------
 -- Records of graph_info
 -- ----------------------------
-INSERT INTO `graph_info` VALUES (130, '公寓-健身房.jpg', 1, 9, 'http://113.141.166.99:9000/lease/20230819/a9ecf8fb-67f0-47d1-98b9-84e85ea7dc7a-公寓-健身房.jpg', '2023-08-19 15:44:26', NULL, 0);
-INSERT INTO `graph_info` VALUES (131, '公寓-停车位.jpg', 1, 9, 'http://113.141.166.99:9000/lease/20230819/9c3a885d-97e3-41f4-b93b-ce5260d034a5-公寓-停车位.jpg', '2023-08-19 15:44:26', NULL, 0);
-INSERT INTO `graph_info` VALUES (132, '公寓-外观.jpg', 1, 9, 'http://113.141.166.99:9000/lease/20230819/a402a3b1-a4f0-4676-aafc-c4d449dc78ce-公寓-外观.jpg', '2023-08-19 15:44:26', NULL, 0);
-INSERT INTO `graph_info` VALUES (133, '公寓-外观.jpg', 1, 10, 'http://113.141.166.99:9000/lease/20230819/bce4feb8-142c-42c4-84c6-9196daf02fee-公寓-外观.jpg', '2023-08-19 15:44:50', NULL, 0);
-INSERT INTO `graph_info` VALUES (134, '公寓-停车位.jpg', 1, 10, 'http://113.141.166.99:9000/lease/20230819/b723c7ac-a330-4c55-9168-9acfcfcfaad8-公寓-停车位.jpg', '2023-08-19 15:44:50', NULL, 0);
-INSERT INTO `graph_info` VALUES (135, '公寓-健身房.jpg', 1, 10, 'http://113.141.166.99:9000/lease/20230819/d7756118-e3ba-4b3e-8c6f-55ab9d0f5d6f-公寓-健身房.jpg', '2023-08-19 15:44:50', NULL, 0);
-INSERT INTO `graph_info` VALUES (136, '房间-厨房-1.jpg', 2, 2, 'http://113.141.166.99:9000/lease/20230819/2d845f3b-be98-4646-ad1d-f81b39803ca1-房间-厨房-1.jpg', '2023-08-19 15:46:10', NULL, 0);
-INSERT INTO `graph_info` VALUES (137, '房间-客厅-1.jpg', 2, 2, 'http://113.141.166.99:9000/lease/20230819/5b55b8bc-e57e-428d-a0af-9d3b35e6d798-房间-客厅-1.jpg', '2023-08-19 15:46:10', NULL, 0);
-INSERT INTO `graph_info` VALUES (138, '房间-卧室-1.jpg', 2, 2, 'http://113.141.166.99:9000/lease/20230819/f980a869-486f-4c00-94af-b6985eacd74e-房间-卧室-1.jpg', '2023-08-19 15:46:10', NULL, 0);
-INSERT INTO `graph_info` VALUES (139, '房间-厨房-2.jpg', 2, 3, 'http://113.141.166.99:9000/lease/20230819/bfaedac4-1c4b-4144-88e4-d72bd77f62f1-房间-厨房-2.jpg', '2023-08-19 15:46:32', NULL, 0);
-INSERT INTO `graph_info` VALUES (140, '房间-卧室-1.jpg', 2, 3, 'http://113.141.166.99:9000/lease/20230819/cd72ceef-a78e-492f-808e-a8928b62e55d-房间-卧室-1.jpg', '2023-08-19 15:46:32', NULL, 0);
-INSERT INTO `graph_info` VALUES (141, '房间-卧室-2.jpg', 2, 3, 'http://113.141.166.99:9000/lease/20230819/5c8c2655-fb8f-4c9d-ada1-834a4870e7a9-房间-卧室-2.jpg', '2023-08-19 15:46:32', NULL, 0);
-INSERT INTO `graph_info` VALUES (142, '房间-厨房-1.jpg', 2, 8, 'http://113.141.166.99:9000/lease/20230819/3d1e74bb-6753-4eb7-8dd7-4162cf8a8238-房间-厨房-1.jpg', '2023-08-19 15:46:49', NULL, 0);
-INSERT INTO `graph_info` VALUES (143, '房间-客厅-2.jpg', 2, 8, 'http://113.141.166.99:9000/lease/20230819/a685444d-3271-42b4-8890-9256feb03006-房间-客厅-2.jpg', '2023-08-19 15:46:49', NULL, 0);
-INSERT INTO `graph_info` VALUES (144, '房间-卧室-2.jpg', 2, 8, 'http://113.141.166.99:9000/lease/20230819/b64824f6-b829-40ff-85bb-1db7f49aa976-房间-卧室-2.jpg', '2023-08-19 15:46:49', NULL, 0);
-INSERT INTO `graph_info` VALUES (145, '房间-厨房-2.jpg', 2, 9, 'http://113.141.166.99:9000/lease/20230819/a294ceab-ecaf-4275-845c-dc1a25e58ca9-房间-厨房-2.jpg', '2023-08-19 15:47:08', NULL, 0);
-INSERT INTO `graph_info` VALUES (146, '房间-卧室-2.jpg', 2, 9, 'http://113.141.166.99:9000/lease/20230819/3e92806d-0d45-4c69-ac4b-25a9fb2e45b6-房间-卧室-2.jpg', '2023-08-19 15:47:08', NULL, 0);
-INSERT INTO `graph_info` VALUES (147, '房间-客厅-2.jpg', 2, 9, 'http://113.141.166.99:9000/lease/20230819/9361c553-c358-45c7-a445-10ac6fee368c-房间-客厅-2.jpg', '2023-08-19 15:47:08', NULL, 0);
-INSERT INTO `graph_info` VALUES (148, '房间-厨房-1.jpg', 2, 10, 'http://113.141.166.99:9000/lease/20230819/91b4170c-f05e-4ea2-94ff-ef6882154b07-房间-厨房-1.jpg', '2023-08-19 15:47:28', NULL, 0);
-INSERT INTO `graph_info` VALUES (149, '房间-客厅-1.jpg', 2, 10, 'http://113.141.166.99:9000/lease/20230819/331e91ca-5d44-4557-9308-c3f76b6a5984-房间-客厅-1.jpg', '2023-08-19 15:47:28', NULL, 0);
-INSERT INTO `graph_info` VALUES (150, '房间-卧室-1.jpg', 2, 10, 'http://113.141.166.99:9000/lease/20230819/0e3c74be-d4b6-4d7c-a944-08295ba0d607-房间-卧室-1.jpg', '2023-08-19 15:47:28', NULL, 0);
-INSERT INTO `graph_info` VALUES (151, '房间-厨房-3.jpg', 2, 12, 'http://113.141.166.99:9000/lease/20230819/fa00bfd5-be0e-489a-a670-75843ccd3c91-房间-厨房-3.jpg', '2023-08-19 15:47:45', NULL, 0);
-INSERT INTO `graph_info` VALUES (152, '房间-客厅-2.jpg', 2, 12, 'http://113.141.166.99:9000/lease/20230819/1cede015-3cef-483a-b848-5d36d1ad10b5-房间-客厅-2.jpg', '2023-08-19 15:47:45', NULL, 0);
-INSERT INTO `graph_info` VALUES (153, '房间-卧室-1.jpg', 2, 12, 'http://113.141.166.99:9000/lease/20230819/c4063663-e9f9-45fc-a1bc-b557820cc7e5-房间-卧室-1.jpg', '2023-08-19 15:47:45', NULL, 0);
-INSERT INTO `graph_info` VALUES (154, '房间-厨房-1.jpg', 2, 11, 'http://113.141.166.99:9000/lease/20230819/0034fbaf-5ebb-4a97-89e4-d644de2d31f6-房间-厨房-1.jpg', '2023-08-19 15:48:04', NULL, 0);
-INSERT INTO `graph_info` VALUES (155, '房间-客厅-1.jpg', 2, 11, 'http://113.141.166.99:9000/lease/20230819/071fe30f-1d58-4058-9b65-7add7aaa3928-房间-客厅-1.jpg', '2023-08-19 15:48:04', NULL, 0);
-INSERT INTO `graph_info` VALUES (156, '房间-卧室-1.jpg', 2, 11, 'http://113.141.166.99:9000/lease/20230819/d229f0e5-4448-4659-ac9a-de83dbace2ed-房间-卧室-1.jpg', '2023-08-19 15:48:04', NULL, 0);
-INSERT INTO `graph_info` VALUES (157, '房间-客厅-2.jpg', 2, 13, 'http://113.141.166.99:9000/lease/20230819/af285216-0ac3-4eec-a769-14af57f684bf-房间-客厅-2.jpg', '2023-08-19 15:48:26', NULL, 0);
-INSERT INTO `graph_info` VALUES (158, '房间-厨房-3.jpg', 2, 13, 'http://113.141.166.99:9000/lease/20230819/30c52f3c-f0c4-4fd3-8da7-9b46d1188a5a-房间-厨房-3.jpg', '2023-08-19 15:48:26', NULL, 0);
-INSERT INTO `graph_info` VALUES (159, '房间-卧室-2.jpg', 2, 13, 'http://113.141.166.99:9000/lease/20230819/d611d950-cfa4-4119-b489-753c09c69282-房间-卧室-2.jpg', '2023-08-19 15:48:26', NULL, 0);
-INSERT INTO `graph_info` VALUES (160, '房间-厨房-1.jpg', 2, 14, 'http://113.141.166.99:9000/lease/20230819/52bb324a-3705-4b8d-818a-99f84555b5a9-房间-厨房-1.jpg', '2023-08-19 15:48:46', NULL, 0);
-INSERT INTO `graph_info` VALUES (161, '房间-客厅-2.jpg', 2, 14, 'http://113.141.166.99:9000/lease/20230819/9d79833d-b8bc-4405-88b9-8a967ff2b765-房间-客厅-2.jpg', '2023-08-19 15:48:46', NULL, 0);
-INSERT INTO `graph_info` VALUES (162, '房间-卧室-2.jpg', 2, 14, 'http://113.141.166.99:9000/lease/20230819/e23469c8-3dca-4913-8440-ecc573468a78-房间-卧室-2.jpg', '2023-08-19 15:48:46', NULL, 0);
-INSERT INTO `graph_info` VALUES (163, '房间-厨房-1.jpg', 2, 15, 'http://113.141.166.99:9000/lease/20230819/6230d6c8-4be6-47f1-86c3-18b50afbecd7-房间-厨房-1.jpg', '2023-08-19 15:49:04', NULL, 0);
-INSERT INTO `graph_info` VALUES (164, '房间-卧室-1.jpg', 2, 15, 'http://113.141.166.99:9000/lease/20230819/d7fc0b0a-e242-432e-97d2-29108903dcd3-房间-卧室-1.jpg', '2023-08-19 15:49:04', NULL, 0);
-INSERT INTO `graph_info` VALUES (165, '房间-客厅-1.jpg', 2, 15, 'http://113.141.166.99:9000/lease/20230819/6c25050c-3f54-44cf-9f83-334a9eab7c03-房间-客厅-1.jpg', '2023-08-19 15:49:04', NULL, 0);
-INSERT INTO `graph_info` VALUES (166, '房间-卧室-2.jpg', 2, 16, 'http://113.141.166.99:9000/lease/20230819/490aa982-2400-423b-b5d0-cdd5b3277da1-房间-卧室-2.jpg', '2023-08-19 15:49:22', NULL, 0);
-INSERT INTO `graph_info` VALUES (167, '房间-厨房-2.jpg', 2, 16, 'http://113.141.166.99:9000/lease/20230819/61eefbb2-6bb9-4a17-b2b7-0b07206a4731-房间-厨房-2.jpg', '2023-08-19 15:49:22', NULL, 0);
-INSERT INTO `graph_info` VALUES (168, '房间-客厅-1.jpg', 2, 16, 'http://113.141.166.99:9000/lease/20230819/20af06f3-22c8-4951-aaab-9c5878659f9c-房间-客厅-1.jpg', '2023-08-19 15:49:22', NULL, 0);
-INSERT INTO `graph_info` VALUES (169, '房间-厨房-3.jpg', 2, 17, 'http://113.141.166.99:9000/lease/20230819/8011ac8a-44e5-46cb-8962-5ec3f670954f-房间-厨房-3.jpg', '2023-08-19 15:49:38', NULL, 0);
-INSERT INTO `graph_info` VALUES (170, '房间-客厅-1.jpg', 2, 17, 'http://113.141.166.99:9000/lease/20230819/b52d32be-e12c-413c-8dbf-5b56722ecbfa-房间-客厅-1.jpg', '2023-08-19 15:49:38', NULL, 0);
-INSERT INTO `graph_info` VALUES (171, '房间-卧室-2.jpg', 2, 17, 'http://113.141.166.99:9000/lease/20230819/0af9ae1e-b813-4949-a1f5-2f9ff5cfd3ab-房间-卧室-2.jpg', '2023-08-19 15:49:38', NULL, 0);
+-- b9①（2026-12-14）：url 已从课程服务器 http://113.141.166.99:9000/lease/ 迁到本仓自己的
+-- Silo —— 同一台 VM 的 http://192.168.12.129:9000/rapartment/images/，对象键沿用原
+-- 「日期/UUID-原名.jpg」结构，只换前缀，所以 42 行仍然一一对得上原图。
+-- 图片来自 template/尚庭公寓/2.资料/7.images/ 那 10 张课件图（按尾名映射，非实拍房源图）。
+INSERT INTO `graph_info` VALUES (130, '公寓-健身房.jpg', 1, 9, 'http://192.168.12.129:9000/rapartment/images/20230819/a9ecf8fb-67f0-47d1-98b9-84e85ea7dc7a-公寓-健身房.jpg', '2023-08-19 15:44:26', NULL, 0);
+INSERT INTO `graph_info` VALUES (131, '公寓-停车位.jpg', 1, 9, 'http://192.168.12.129:9000/rapartment/images/20230819/9c3a885d-97e3-41f4-b93b-ce5260d034a5-公寓-停车位.jpg', '2023-08-19 15:44:26', NULL, 0);
+INSERT INTO `graph_info` VALUES (132, '公寓-外观.jpg', 1, 9, 'http://192.168.12.129:9000/rapartment/images/20230819/a402a3b1-a4f0-4676-aafc-c4d449dc78ce-公寓-外观.jpg', '2023-08-19 15:44:26', NULL, 0);
+INSERT INTO `graph_info` VALUES (133, '公寓-外观.jpg', 1, 10, 'http://192.168.12.129:9000/rapartment/images/20230819/bce4feb8-142c-42c4-84c6-9196daf02fee-公寓-外观.jpg', '2023-08-19 15:44:50', NULL, 0);
+INSERT INTO `graph_info` VALUES (134, '公寓-停车位.jpg', 1, 10, 'http://192.168.12.129:9000/rapartment/images/20230819/b723c7ac-a330-4c55-9168-9acfcfcfaad8-公寓-停车位.jpg', '2023-08-19 15:44:50', NULL, 0);
+INSERT INTO `graph_info` VALUES (135, '公寓-健身房.jpg', 1, 10, 'http://192.168.12.129:9000/rapartment/images/20230819/d7756118-e3ba-4b3e-8c6f-55ab9d0f5d6f-公寓-健身房.jpg', '2023-08-19 15:44:50', NULL, 0);
+INSERT INTO `graph_info` VALUES (136, '房间-厨房-1.jpg', 2, 2, 'http://192.168.12.129:9000/rapartment/images/20230819/2d845f3b-be98-4646-ad1d-f81b39803ca1-房间-厨房-1.jpg', '2023-08-19 15:46:10', NULL, 0);
+INSERT INTO `graph_info` VALUES (137, '房间-客厅-1.jpg', 2, 2, 'http://192.168.12.129:9000/rapartment/images/20230819/5b55b8bc-e57e-428d-a0af-9d3b35e6d798-房间-客厅-1.jpg', '2023-08-19 15:46:10', NULL, 0);
+INSERT INTO `graph_info` VALUES (138, '房间-卧室-1.jpg', 2, 2, 'http://192.168.12.129:9000/rapartment/images/20230819/f980a869-486f-4c00-94af-b6985eacd74e-房间-卧室-1.jpg', '2023-08-19 15:46:10', NULL, 0);
+INSERT INTO `graph_info` VALUES (139, '房间-厨房-2.jpg', 2, 3, 'http://192.168.12.129:9000/rapartment/images/20230819/bfaedac4-1c4b-4144-88e4-d72bd77f62f1-房间-厨房-2.jpg', '2023-08-19 15:46:32', NULL, 0);
+INSERT INTO `graph_info` VALUES (140, '房间-卧室-1.jpg', 2, 3, 'http://192.168.12.129:9000/rapartment/images/20230819/cd72ceef-a78e-492f-808e-a8928b62e55d-房间-卧室-1.jpg', '2023-08-19 15:46:32', NULL, 0);
+INSERT INTO `graph_info` VALUES (141, '房间-卧室-2.jpg', 2, 3, 'http://192.168.12.129:9000/rapartment/images/20230819/5c8c2655-fb8f-4c9d-ada1-834a4870e7a9-房间-卧室-2.jpg', '2023-08-19 15:46:32', NULL, 0);
+INSERT INTO `graph_info` VALUES (142, '房间-厨房-1.jpg', 2, 8, 'http://192.168.12.129:9000/rapartment/images/20230819/3d1e74bb-6753-4eb7-8dd7-4162cf8a8238-房间-厨房-1.jpg', '2023-08-19 15:46:49', NULL, 0);
+INSERT INTO `graph_info` VALUES (143, '房间-客厅-2.jpg', 2, 8, 'http://192.168.12.129:9000/rapartment/images/20230819/a685444d-3271-42b4-8890-9256feb03006-房间-客厅-2.jpg', '2023-08-19 15:46:49', NULL, 0);
+INSERT INTO `graph_info` VALUES (144, '房间-卧室-2.jpg', 2, 8, 'http://192.168.12.129:9000/rapartment/images/20230819/b64824f6-b829-40ff-85bb-1db7f49aa976-房间-卧室-2.jpg', '2023-08-19 15:46:49', NULL, 0);
+INSERT INTO `graph_info` VALUES (145, '房间-厨房-2.jpg', 2, 9, 'http://192.168.12.129:9000/rapartment/images/20230819/a294ceab-ecaf-4275-845c-dc1a25e58ca9-房间-厨房-2.jpg', '2023-08-19 15:47:08', NULL, 0);
+INSERT INTO `graph_info` VALUES (146, '房间-卧室-2.jpg', 2, 9, 'http://192.168.12.129:9000/rapartment/images/20230819/3e92806d-0d45-4c69-ac4b-25a9fb2e45b6-房间-卧室-2.jpg', '2023-08-19 15:47:08', NULL, 0);
+INSERT INTO `graph_info` VALUES (147, '房间-客厅-2.jpg', 2, 9, 'http://192.168.12.129:9000/rapartment/images/20230819/9361c553-c358-45c7-a445-10ac6fee368c-房间-客厅-2.jpg', '2023-08-19 15:47:08', NULL, 0);
+INSERT INTO `graph_info` VALUES (148, '房间-厨房-1.jpg', 2, 10, 'http://192.168.12.129:9000/rapartment/images/20230819/91b4170c-f05e-4ea2-94ff-ef6882154b07-房间-厨房-1.jpg', '2023-08-19 15:47:28', NULL, 0);
+INSERT INTO `graph_info` VALUES (149, '房间-客厅-1.jpg', 2, 10, 'http://192.168.12.129:9000/rapartment/images/20230819/331e91ca-5d44-4557-9308-c3f76b6a5984-房间-客厅-1.jpg', '2023-08-19 15:47:28', NULL, 0);
+INSERT INTO `graph_info` VALUES (150, '房间-卧室-1.jpg', 2, 10, 'http://192.168.12.129:9000/rapartment/images/20230819/0e3c74be-d4b6-4d7c-a944-08295ba0d607-房间-卧室-1.jpg', '2023-08-19 15:47:28', NULL, 0);
+INSERT INTO `graph_info` VALUES (151, '房间-厨房-3.jpg', 2, 12, 'http://192.168.12.129:9000/rapartment/images/20230819/fa00bfd5-be0e-489a-a670-75843ccd3c91-房间-厨房-3.jpg', '2023-08-19 15:47:45', NULL, 0);
+INSERT INTO `graph_info` VALUES (152, '房间-客厅-2.jpg', 2, 12, 'http://192.168.12.129:9000/rapartment/images/20230819/1cede015-3cef-483a-b848-5d36d1ad10b5-房间-客厅-2.jpg', '2023-08-19 15:47:45', NULL, 0);
+INSERT INTO `graph_info` VALUES (153, '房间-卧室-1.jpg', 2, 12, 'http://192.168.12.129:9000/rapartment/images/20230819/c4063663-e9f9-45fc-a1bc-b557820cc7e5-房间-卧室-1.jpg', '2023-08-19 15:47:45', NULL, 0);
+INSERT INTO `graph_info` VALUES (154, '房间-厨房-1.jpg', 2, 11, 'http://192.168.12.129:9000/rapartment/images/20230819/0034fbaf-5ebb-4a97-89e4-d644de2d31f6-房间-厨房-1.jpg', '2023-08-19 15:48:04', NULL, 0);
+INSERT INTO `graph_info` VALUES (155, '房间-客厅-1.jpg', 2, 11, 'http://192.168.12.129:9000/rapartment/images/20230819/071fe30f-1d58-4058-9b65-7add7aaa3928-房间-客厅-1.jpg', '2023-08-19 15:48:04', NULL, 0);
+INSERT INTO `graph_info` VALUES (156, '房间-卧室-1.jpg', 2, 11, 'http://192.168.12.129:9000/rapartment/images/20230819/d229f0e5-4448-4659-ac9a-de83dbace2ed-房间-卧室-1.jpg', '2023-08-19 15:48:04', NULL, 0);
+INSERT INTO `graph_info` VALUES (157, '房间-客厅-2.jpg', 2, 13, 'http://192.168.12.129:9000/rapartment/images/20230819/af285216-0ac3-4eec-a769-14af57f684bf-房间-客厅-2.jpg', '2023-08-19 15:48:26', NULL, 0);
+INSERT INTO `graph_info` VALUES (158, '房间-厨房-3.jpg', 2, 13, 'http://192.168.12.129:9000/rapartment/images/20230819/30c52f3c-f0c4-4fd3-8da7-9b46d1188a5a-房间-厨房-3.jpg', '2023-08-19 15:48:26', NULL, 0);
+INSERT INTO `graph_info` VALUES (159, '房间-卧室-2.jpg', 2, 13, 'http://192.168.12.129:9000/rapartment/images/20230819/d611d950-cfa4-4119-b489-753c09c69282-房间-卧室-2.jpg', '2023-08-19 15:48:26', NULL, 0);
+INSERT INTO `graph_info` VALUES (160, '房间-厨房-1.jpg', 2, 14, 'http://192.168.12.129:9000/rapartment/images/20230819/52bb324a-3705-4b8d-818a-99f84555b5a9-房间-厨房-1.jpg', '2023-08-19 15:48:46', NULL, 0);
+INSERT INTO `graph_info` VALUES (161, '房间-客厅-2.jpg', 2, 14, 'http://192.168.12.129:9000/rapartment/images/20230819/9d79833d-b8bc-4405-88b9-8a967ff2b765-房间-客厅-2.jpg', '2023-08-19 15:48:46', NULL, 0);
+INSERT INTO `graph_info` VALUES (162, '房间-卧室-2.jpg', 2, 14, 'http://192.168.12.129:9000/rapartment/images/20230819/e23469c8-3dca-4913-8440-ecc573468a78-房间-卧室-2.jpg', '2023-08-19 15:48:46', NULL, 0);
+INSERT INTO `graph_info` VALUES (163, '房间-厨房-1.jpg', 2, 15, 'http://192.168.12.129:9000/rapartment/images/20230819/6230d6c8-4be6-47f1-86c3-18b50afbecd7-房间-厨房-1.jpg', '2023-08-19 15:49:04', NULL, 0);
+INSERT INTO `graph_info` VALUES (164, '房间-卧室-1.jpg', 2, 15, 'http://192.168.12.129:9000/rapartment/images/20230819/d7fc0b0a-e242-432e-97d2-29108903dcd3-房间-卧室-1.jpg', '2023-08-19 15:49:04', NULL, 0);
+INSERT INTO `graph_info` VALUES (165, '房间-客厅-1.jpg', 2, 15, 'http://192.168.12.129:9000/rapartment/images/20230819/6c25050c-3f54-44cf-9f83-334a9eab7c03-房间-客厅-1.jpg', '2023-08-19 15:49:04', NULL, 0);
+INSERT INTO `graph_info` VALUES (166, '房间-卧室-2.jpg', 2, 16, 'http://192.168.12.129:9000/rapartment/images/20230819/490aa982-2400-423b-b5d0-cdd5b3277da1-房间-卧室-2.jpg', '2023-08-19 15:49:22', NULL, 0);
+INSERT INTO `graph_info` VALUES (167, '房间-厨房-2.jpg', 2, 16, 'http://192.168.12.129:9000/rapartment/images/20230819/61eefbb2-6bb9-4a17-b2b7-0b07206a4731-房间-厨房-2.jpg', '2023-08-19 15:49:22', NULL, 0);
+INSERT INTO `graph_info` VALUES (168, '房间-客厅-1.jpg', 2, 16, 'http://192.168.12.129:9000/rapartment/images/20230819/20af06f3-22c8-4951-aaab-9c5878659f9c-房间-客厅-1.jpg', '2023-08-19 15:49:22', NULL, 0);
+INSERT INTO `graph_info` VALUES (169, '房间-厨房-3.jpg', 2, 17, 'http://192.168.12.129:9000/rapartment/images/20230819/8011ac8a-44e5-46cb-8962-5ec3f670954f-房间-厨房-3.jpg', '2023-08-19 15:49:38', NULL, 0);
+INSERT INTO `graph_info` VALUES (170, '房间-客厅-1.jpg', 2, 17, 'http://192.168.12.129:9000/rapartment/images/20230819/b52d32be-e12c-413c-8dbf-5b56722ecbfa-房间-客厅-1.jpg', '2023-08-19 15:49:38', NULL, 0);
+INSERT INTO `graph_info` VALUES (171, '房间-卧室-2.jpg', 2, 17, 'http://192.168.12.129:9000/rapartment/images/20230819/0af9ae1e-b813-4949-a1f5-2f9ff5cfd3ab-房间-卧室-2.jpg', '2023-08-19 15:49:38', NULL, 0);
 
 -- ----------------------------
 -- Table structure for label_info
