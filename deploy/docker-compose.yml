@@ -43,3 +43,71 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # ============================================================
+  # 两个应用服务（b9⑥）。前端那格等 b9④⑤ 有真页面了再补，不放占位页
+  # ============================================================
+  # 三条口径：
+  #   ① 镜像在 VM 上从源码 build（context 是仓库根，见 .dockerignore）；
+  #      application-local.yml 不在仓库里，所以镜像不含任何口令——下面全部走环境变量。
+  #   ② 容器内互访用服务名（mysql / redis / minio），不是 192.168.12.129；
+  #      宿主机与外部联调仍用映射出的 8080 / 8081。
+  #   ③ depends_on 带 condition: service_healthy，避免应用先于数据库起来。
+  web-admin:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.app
+      args:
+        MODULE: web-admin
+    image: rapartment/web-admin:local
+    container_name: rapartment-web-admin
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/rapartment?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2b8"
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      JWT_SECRET: ${JWT_SECRET}
+    ports: ["8080:8080"]
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+    # temurin 的 JRE 镜像不保证有 curl，用 bash 的 /dev/tcp 探端口最省事
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/8080'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  ai:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.app
+      args:
+        MODULE: ai
+    image: rapartment/ai:local
+    container_name: rapartment-ai
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/rapartment?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2b8"
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      # 大模型口令只在 deploy/.env，被 gitignore；镜像与仓库里都不出现值
+      SPRING_AI_OPENAI_API_KEY: ${LLM_API_KEY}
+      SPRING_AI_OPENAI_BASE_URL: ${LLM_BASE_URL:-https://api.deepseek.com}
+      SPRING_AI_OPENAI_CHAT_OPTIONS_MODEL: ${LLM_MODEL:-deepseek-chat}
+    ports: ["8081:8081"]
+    depends_on:
+      mysql: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/8081'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s

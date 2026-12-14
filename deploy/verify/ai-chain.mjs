@@ -18,6 +18,9 @@ function postFile(filename, buf, ctype) {
     const body = Buffer.concat([head, buf, Buffer.from(`\r\n--${b}--\r\n`)]);
     const r = http.request(BASE + '/ai/contract/upload', {
       method: 'POST',
+      // agent:false —— 不复用 keep-alive 连接。经 docker-proxy 映射的端口时，
+      // 空闲连接会被对端静默关掉，下一个请求就 ECONNRESET（实测两次跑挂在不同位置）
+      agent: false,
       headers: { 'Content-Type': 'multipart/form-data; boundary=' + b, 'Content-Length': body.length }
     }, res => {
       let out = ''; res.setEncoding('utf8');
@@ -28,7 +31,7 @@ function postFile(filename, buf, ctype) {
 }
 function get(p) {
   return new Promise((resolve, reject) => {
-    http.get(BASE + p, res => {
+    http.get(BASE + p, { agent: false }, res => {
       let out = ''; res.setEncoding('utf8');
       res.on('data', c => out += c); res.on('end', () => resolve(out));
     }).on('error', reject);
@@ -36,7 +39,7 @@ function get(p) {
 }
 function postJson(p) {
   return new Promise((resolve, reject) => {
-    const r = http.request(BASE + p, { method: 'POST', headers: { 'content-length': 0 } }, res => {
+    const r = http.request(BASE + p, { method: 'POST', agent: false, headers: { 'content-length': 0 } }, res => {
       let out = ''; res.setEncoding('utf8');
       res.on('data', c => out += c); res.on('end', () => resolve(JSON.parse(out)));
     });

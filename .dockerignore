@@ -1,0 +1,33 @@
+# ============================================================
+# 镜像构建上下文瘦身清单（build context = 仓库根，见 docker-compose.yml）
+# ============================================================
+# 两条底线：
+#   ① 口令绝不进镜像层——application-local.yml / .env 一律排除，容器只吃环境变量；
+#   ② 只读参考资料绝不进上下文——template/ 与 demos/ 合起来几百 MB，
+#      不排掉的话每次 build 光上传上下文就要几分钟。
+target/
+**/target/
+.git/
+.idea/
+*.iml
+.screenshots/
+answers/
+.trae-html-share-packages/
+trae-html-export/
+
+# 口令载体
+**/application-local.yml
+**/application-prod.yml
+deploy/.env
+deploy/data/
+
+# 学习产物与文档，不参与编译
+/template/
+/demos/
+/Plan/
+/Review/
+/docs/
+/frontend/
+node_modules/
+*.log
+*.md
