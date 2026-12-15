@@ -1,0 +1,20 @@
+# ============================================================
+# b9 前端第六格：Vue3 + Vite 构建 → Nginx 托管静态资源 + 同源反代 /admin /ai
+# ============================================================
+# 与 Dockerfile.app 同一套判断：基础镜像写全路径走 daocloud，不改宿主机 Docker 配置。
+ARG BASE=docker.m.daocloud.io/library
+
+FROM ${BASE}/node:20-alpine AS build
+WORKDIR /src
+
+# 先只拷依赖清单做依赖层缓存；package-lock 里 resolved 已指向 npmmirror
+COPY frontend/rapartment-admin/package.json frontend/rapartment-admin/package-lock.json ./
+RUN npm ci --no-audit --no-fund --registry=https://registry.npmmirror.com
+
+COPY frontend/rapartment-admin/ ./
+RUN npm run build
+
+FROM ${BASE}/nginx:1.27-alpine
+COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /src/dist /usr/share/nginx/html
+EXPOSE 80

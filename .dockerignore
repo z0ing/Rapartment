@@ -27,7 +27,9 @@ deploy/data/
 /Plan/
 /Review/
 /docs/
-/frontend/
-node_modules/
 *.log
 *.md
+
+# 前端：源码要进 Dockerfile.frontend 的构建上下文，但依赖与产物不进
+**/node_modules/
+**/dist/

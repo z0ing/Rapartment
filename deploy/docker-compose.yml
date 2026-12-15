@@ -45,7 +45,7 @@ services:
       retries: 10
 
   # ============================================================
-  # 两个应用服务（b9⑥）。前端那格等 b9④⑤ 有真页面了再补，不放占位页
+  # 三个应用服务（b9⑥ 两个后端 + b9④⑤ 前端第六格）
   # ============================================================
   # 三条口径：
   #   ① 镜像在 VM 上从源码 build（context 是仓库根，见 .dockerignore）；
@@ -111,3 +111,21 @@ services:
       timeout: 5s
       retries: 10
       start_period: 60s
+
+  # 第六格：前端四页（登录 / 房源列表 / 房源详情 / 合同审核），Nginx 同源反代两个后端
+  frontend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.frontend
+    image: rapartment/frontend:local
+    container_name: rapartment-frontend
+    ports: ["8088:80"]
+    depends_on:
+      web-admin: { condition: service_healthy }
+      ai: { condition: service_healthy }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/ >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
