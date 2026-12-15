@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import { request, unwrap } from '../api';
+import { adminPost, request, unwrap } from '../api';
 
 const contracts = ref([]);
 const selectedId = ref(null);
@@ -18,7 +18,27 @@ const report = ref(null);
 const streamError = ref(null);
 const streamBlock = ref(null);
 const fileInput = ref(null);
+const humanComment = ref('');
+const humanBusy = ref(false);
 let esRef = null;
+
+const STATUS_LABEL = {
+  1: '已出报告',
+  2: '失败留痕',
+  3: '待人工',
+  4: '人工通过',
+  5: '人工驳回'
+};
+
+function statusLabel(status) {
+  return STATUS_LABEL[status] || `状态 ${status}`;
+}
+
+function statusBadgeClass(status) {
+  if (status === 1 || status === 4) return 'badge-ok';
+  if (status === 3) return 'badge-warn';
+  return 'badge-danger';
+}
 
 const stagePlan = [
   { key: 'extract', label: '抽取正文', desc: '私有桶取原件；docx 走 POI、pdf 走 PDFBox、md/txt 直读' },
@@ -235,6 +255,25 @@ function startAudit() {
 
 function viewReview(row) {
   report.value = row;
+  humanComment.value = '';
+}
+
+async function humanReview(action) {
+  if (!report.value || humanBusy.value) return;
+  humanBusy.value = true;
+  error.value = '';
+  try {
+    const comment = humanComment.value.trim();
+    const qs = comment ? `?comment=${encodeURIComponent(comment)}` : '';
+    const row = await adminPost(`/admin/contract/review/${report.value.id}/${action}${qs}`);
+    report.value = row;
+    humanComment.value = '';
+    await loadReviews();
+  } catch (e) {
+    error.value = e.message || '人工审核操作失败';
+  } finally {
+    humanBusy.value = false;
+  }
 }
 
 onMounted(loadContracts);
@@ -342,14 +381,32 @@ onBeforeUnmount(closeEs);
           <div class="report-head">
             <div>
               <div class="eyebrow">REPORT #{{ report.id }}</div>
-              <h3>{{ report.status === 1 ? '审核报告' : '未产出报告' }}</h3>
+              <h3>{{ report.status === 2 ? '未产出报告' : '审核报告' }}</h3>
             </div>
-            <span class="badge" :class="report.status === 1 ? 'badge-ok' : 'badge-danger'">
-              {{ report.status === 1 ? '已出报告' : '失败留痕' }}
+            <span class="badge" :class="statusBadgeClass(report.status)">
+              {{ statusLabel(report.status) }}
             </span>
           </div>
 
           <p v-if="report.status === 2 && report.errorMsg" class="report-error">{{ report.errorMsg }}</p>
+
+          <div v-if="report.status === 3" class="pending-box">
+            <p>置信度低于阈值，已转人工并保存中间快照；请审核通过或驳回。</p>
+            <div class="human-row">
+              <input v-model="humanComment" type="text" placeholder="审核意见（可选）" maxlength="500" />
+              <button class="btn-primary small" type="button" :disabled="humanBusy" @click="humanReview('approve')">
+                {{ humanBusy ? '提交中…' : '通过' }}
+              </button>
+              <button class="btn-outline small" type="button" :disabled="humanBusy" @click="humanReview('reject')">
+                驳回
+              </button>
+            </div>
+          </div>
+
+          <p v-if="(report.status === 4 || report.status === 5) && report.humanComment" class="human-summary">
+            人工{{ report.status === 4 ? '通过' : '驳回' }}：{{ report.humanComment }}
+            <span v-if="report.humanReviewer">（{{ report.humanReviewer }}）</span>
+          </p>
 
           <div class="metric-grid">
             <div class="metric">
@@ -384,7 +441,7 @@ onBeforeUnmount(closeEs);
             </div>
           </div>
 
-          <template v-if="report.status === 1">
+          <template v-if="report.status !== 2">
             <div v-if="reportFindings.length" class="finding-list">
               <article v-for="(f, index) in reportFindings" :key="index" class="finding-card">
                 <header>
@@ -416,8 +473,8 @@ onBeforeUnmount(closeEs);
               @click="viewReview(r)"
             >
               <span>#{{ r.id }}</span>
-              <span class="badge small" :class="r.status === 1 ? 'badge-ok' : 'badge-danger'">
-                {{ r.status === 1 ? '成功' : '失败' }}
+              <span class="badge small" :class="statusBadgeClass(r.status)">
+                {{ statusLabel(r.status) }}
               </span>
               <span class="history-meta">
                 {{ r.confidence == null ? '—' : Math.round(Number(r.confidence) * 100) + '%' }} · {{ r.elapsedMs }}ms

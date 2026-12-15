@@ -116,15 +116,20 @@ if (REVIEW_MODE === 'fail') {
   check('失败不把堆栈透给调用方', !/at com\.|Exception|Caused by/.test(body), body.slice(0, 60));
 } else {
   const findings = JSON.parse(review.data?.findings ?? '[]');
-  check('审核出报告', review.code === 200 && review.data?.status === 1 && findings.length > 0,
+  // b7：低置信转人工时 status=3，仍是「已出报告」，不再是只有 1
+  check('审核出报告', review.code === 200 && [1, 3].includes(review.data?.status) && findings.length > 0,
     `status=${review.data?.status} 命中规则 ${review.data?.ruleHits} 条 风险点 ${findings.length} 条`);
   if (REVIEW_MODE === 'mocked') {
     check('置信度按依据回指扣分', findings.some(f => f.ruleId === 'extra')
       && +review.data?.confidence > 0 && +review.data?.confidence < 1,
       `confidence=${review.data?.confidence}（${findings.filter(f => f.ruleId !== 'extra').length}/${findings.length} 条可回指）`);
+    check('低置信转待人工(3)', review.data?.status === 3 && +review.data?.confidence < 0.9,
+      `status=${review.data?.status} confidence=${review.data?.confidence}`);
   } else {
     check('真上游风险点全部可回指', +review.data?.confidence > 0 && +review.data?.confidence <= 1
       && findings.every(f => f.clause && f.ruleId), `confidence=${review.data?.confidence}`);
+    check('阈值分流一致', review.data?.status === (+review.data?.confidence < 0.9 ? 3 : 1),
+      `status=${review.data?.status} confidence=${review.data?.confidence}`);
   }
   check('耗时与 token 落库', review.data?.elapsedMs > 0 && review.data?.promptTokens > 0
     && review.data?.completionTokens > 0,

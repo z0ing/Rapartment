@@ -61,6 +61,27 @@ export async function adminGet(path) {
   return data;
 }
 
+/** 后台 POST（无 JSON body，参数走 query）：拆 Result 壳，305 系列同样踢回登录 */
+export async function adminPost(path) {
+  const data = await request(path, { method: 'POST' });
+  if (data && data.code !== undefined) {
+    if (data.code === 305 || data.code === 601 || data.code === 602) {
+      clearToken();
+      if (!location.pathname.startsWith('/login')) {
+        location.href = '/login';
+      }
+      throw new Error(data.message || '登录已失效');
+    }
+    if (data.code !== 200) {
+      const error = new Error(data.message || '请求失败');
+      error.code = data.code;
+      throw error;
+    }
+    return data.data;
+  }
+  return data;
+}
+
 /** ai 接口：统一 Result 壳，只取 code === 200 的 data */
 export function unwrap(result) {
   if (!result || result.code !== 200) {

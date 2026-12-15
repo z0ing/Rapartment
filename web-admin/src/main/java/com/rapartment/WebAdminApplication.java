@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
-@MapperScan("com.rapartment.web.admin.mapper")
+@MapperScan({"com.rapartment.web.admin.mapper", "com.rapartment.model.mapper"})
 @EnableScheduling
 public class WebAdminApplication {
     public static void main(String[] args) {

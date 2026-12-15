@@ -2,6 +2,7 @@ package com.rapartment.ai;
 
 import com.rapartment.common.exception.GlobalExceptionHandler;
 import com.rapartment.common.mybatisplus.MybatisMetaObjectHandler;
+import com.rapartment.ai.config.ContractAuditProperties;
 import com.rapartment.ai.knowledge.ClauseRuleProperties;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
@@ -19,7 +20,7 @@ import org.springframework.context.annotation.Import;
  */
 @SpringBootApplication
 @Import({MybatisMetaObjectHandler.class, GlobalExceptionHandler.class})
-@EnableConfigurationProperties(ClauseRuleProperties.class)
+@EnableConfigurationProperties({ClauseRuleProperties.class, ContractAuditProperties.class})
 @MapperScan("com.rapartment.model.mapper")
 public class AiApplication {
     public static void main(String[] args) {

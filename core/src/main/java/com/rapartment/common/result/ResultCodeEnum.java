@@ -31,7 +31,11 @@ public enum ResultCodeEnum {
     CONTRACT_FILE_NOT_FOUND(704, "合同文件不存在"),
     FILE_STORAGE_ERROR(705, "对象存储不可用"),
     FILE_EXTRACT_ERROR(706, "合同正文抽取失败"),
-    REVIEW_NO_REPORT(707, "审核未产出报告");
+    REVIEW_NO_REPORT(707, "审核未产出报告"),
+    REVIEW_RETRY_EXCEEDED(708, "审核重试次数已达上限"),
+    REVIEW_STATUS_CONFLICT(709, "审核当前状态不允许该操作"),
+    REVIEW_SNAPSHOT_MISSING(710, "审核快照缺失，无法续跑"),
+    REVIEW_NOT_FOUND(711, "审核报告不存在");
 
     private Integer code;
     private String message;

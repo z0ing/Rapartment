@@ -97,12 +97,15 @@ if (MODE === 'fail') {
   check('收到模型增量 delta', deltas.length >= 2, `${deltas.length} 个 delta`);
   const doneBody = done ? JSON.parse(done.data) : null;
   check('收到 done 事件（落库报告行）', !!doneBody, JSON.stringify(doneBody)?.slice(0, 120) || '无');
-  check('报告 status=1 且有风险点', doneBody?.status === 1 && JSON.parse(doneBody.findings || '[]').length > 0,
+  check('报告 status=1/3 且有风险点', doneBody && [1, 3].includes(doneBody.status)
+    && JSON.parse(doneBody.findings || '[]').length > 0,
     doneBody ? `status=${doneBody.status} 风险点 ${JSON.parse(doneBody.findings || '[]').length}` : '');
   check('置信度符合口径', doneBody && (MODE === 'mocked'
     ? (+doneBody.confidence > 0 && +doneBody.confidence < 1)
     : (+doneBody.confidence > 0 && +doneBody.confidence <= 1)),
     `confidence=${doneBody?.confidence} mode=${MODE}`);
+  check('阈值分流一致', doneBody && doneBody.status === (+doneBody.confidence < 0.9 ? 3 : 1),
+    `status=${doneBody?.status} confidence=${doneBody?.confidence}`);
   check('耗时与 token 落库', doneBody && doneBody.elapsedMs > 0 && doneBody.promptTokens > 0 && doneBody.completionTokens > 0,
     `${doneBody?.elapsedMs}ms tokens ${doneBody?.promptTokens}/${doneBody?.completionTokens}`);
   check('事件顺序 stage → delta → done', /stage/.test(names[0]) && names[names.length - 1] === 'done',

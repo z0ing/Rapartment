@@ -3,10 +3,12 @@ package com.rapartment.ai.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.rapartment.ai.config.ContractAuditProperties;
 import com.rapartment.ai.knowledge.ClauseHit;
 import com.rapartment.ai.knowledge.ClauseRetriever;
 import com.rapartment.ai.service.ContractFileService;
 import com.rapartment.ai.service.ContractReviewService;
+import com.rapartment.ai.service.ContractReviewSnapshot;
 import com.rapartment.ai.service.ReviewFinding;
 import com.rapartment.common.exception.LeaseException;
 import com.rapartment.common.result.ResultCodeEnum;
@@ -24,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.task.TaskExecutor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -47,10 +50,14 @@ public class ContractReviewServiceImpl implements ContractReviewService {
     /** SSE 连接上限，略大于模型调用的阻塞上限，保证超时事件由模型这一侧先报出来 */
     private static final long STREAM_TIMEOUT_MS = 180_000L;
     private static final long STREAM_MODEL_TIMEOUT_SECONDS = 150L;
+    private static final String DEFAULT_KEY_PREFIX = "contract:";
 
     @Autowired
     @Qualifier("reviewStreamExecutor")
     private TaskExecutor reviewStreamExecutor;
+
+    @Autowired
+    private ContractAuditProperties auditProperties;
 
     private final ContractFileService contractFileService;
     private final ClauseRetriever clauseRetriever;
@@ -73,50 +80,64 @@ public class ContractReviewServiceImpl implements ContractReviewService {
         this.objectMapper = objectMapper;
     }
 
-    @Override
-    public ContractReview audit(Long contractFileId) {
-        long start = System.currentTimeMillis();
-        // 取不到合同(704)与抽不出正文(706)直接抛，不生成报告行：那两种情况根本没进入审核
-        ContractFile file = contractFileService.requireById(contractFileId);
-        String text = contractFileService.extractText(contractFileId);
-        List<ClauseHit> hits = clauseRetriever.retrieve(text);
-
-        ContractReview row = new ContractReview();
-        row.setContractFileId(file.getId());
-        row.setRuleHits(hits.size());
-        row.setModel(modelName);
-        try {
-            ChatResponse response = contractAuditChatClient.prompt()
-                    .user(assemble(text, hits))
-                    .call()
-                    .chatResponse();
-            List<ReviewFinding> findings = parse(response.getResult().getOutput().getText());
-            row.setStatus(ReviewStatus.REPORTED);
-            row.setFindings(objectMapper.writeValueAsString(findings));
-            row.setConfidence(confidence(findings, hits, text));
-            Usage usage = response.getMetadata().getUsage();
-            if (usage != null) {
-                row.setPromptTokens(usage.getPromptTokens());
-                row.setCompletionTokens(usage.getCompletionTokens());
-            }
-        } catch (Exception e) {
-            // 上游报错、返回不带 JSON、JSON 不合规都落这里。堆栈进日志，库里只留一句原因
-            log.error("合同审核未产出报告 contractFileId={}", contractFileId, e);
-            row.setStatus(ReviewStatus.NO_REPORT);
-            row.setErrorMsg(brief(e));
-        } finally {
-            row.setElapsedMs(System.currentTimeMillis() - start);
-            contractReviewMapper.insert(row);   // 成败都留痕：b7 的重试次数与 b8 的三数全吃这行
-        }
-        if (row.getStatus() == ReviewStatus.NO_REPORT) throw new LeaseException(ResultCodeEnum.REVIEW_NO_REPORT);
-        return row;
+    private record Prepared(ContractFile file, String text, List<ClauseHit> hits) {
     }
 
-    /**
-     * 流式版本：事件契约固定四种——stage（阶段进度）、delta（模型增量文本）、done（落库后的报告行）、
-     * error（业务码，不透堆栈）。模型走 stream()，但解析/置信度/落库复用同步版同一套私有方法，
-     * 避免「同步链改了、流式链忘了改」两套口径。
-     */
+    @Override
+    public ContractReview audit(Long contractFileId) {
+        return audit(contractFileId, null);
+    }
+
+    @Override
+    public ContractReview audit(Long contractFileId, String idempotencyKey) {
+        long start = System.currentTimeMillis();
+        String key = normalizeKey(contractFileId, idempotencyKey);
+        ContractReview existing = findByKey(key);
+        if (existing != null) {
+            return continueOrReturn(existing, start);
+        }
+
+        // 704/706 在准备阶段直接抛，不生成报告行：那两种情况根本没进入审核
+        Prepared prepared = prepare(contractFileId);
+        ContractReview row = newRow(contractFileId, key, prepared);
+        row.setSnapshot(toSnapshotJson(prepared, null, null, null, 0));
+        try {
+            contractReviewMapper.insert(row);
+        } catch (DuplicateKeyException e) {
+            // 并发同键提交：唯一索引兜底，返回先落库的那行，不产生第二份报告
+            ContractReview raced = findByKey(key);
+            if (raced != null) return continueOrReturn(raced, start);
+            throw e;
+        }
+        return executeAttempt(row, prepared, start);
+    }
+
+    @Override
+    public ContractReview resume(Long reviewId) {
+        long start = System.currentTimeMillis();
+        ContractReview row = contractReviewMapper.selectById(reviewId);
+        if (row == null) throw new LeaseException(ResultCodeEnum.REVIEW_NOT_FOUND);
+        if (row.getStatus() == ReviewStatus.PENDING_MANUAL) {
+            throw new LeaseException(ResultCodeEnum.REVIEW_STATUS_CONFLICT);
+        }
+        if (row.getStatus() != ReviewStatus.NO_REPORT) return row;
+
+        int retryCount = row.getRetryCount() == null ? 0 : row.getRetryCount();
+        if (retryCount >= auditProperties.getMaxRetry()) {
+            throw new LeaseException(ResultCodeEnum.REVIEW_RETRY_EXCEEDED);
+        }
+        Prepared prepared = preparedFromSnapshot(row);
+        if (prepared == null) throw new LeaseException(ResultCodeEnum.REVIEW_SNAPSHOT_MISSING);
+
+        row.setRetryCount(retryCount + 1);
+        clearAttemptResult(row);
+        row.setRuleHits(prepared.hits().size());
+        row.setModel(modelName);
+        row.setStatus(ReviewStatus.NO_REPORT);
+        contractReviewMapper.updateById(row);
+        return executeAttempt(row, prepared, start);
+    }
+
     @Override
     public List<ContractReview> listByContract(Long contractFileId) {
         return contractReviewMapper.selectList(new LambdaQueryWrapper<ContractReview>()
@@ -125,11 +146,11 @@ public class ContractReviewServiceImpl implements ContractReviewService {
     }
 
     @Override
-    public SseEmitter auditStream(Long contractFileId) {
+    public SseEmitter auditStream(Long contractFileId, String idempotencyKey) {
         SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MS);
         emitter.onTimeout(emitter::complete);
         try {
-            reviewStreamExecutor.execute(() -> runStream(contractFileId, emitter));
+            reviewStreamExecutor.execute(() -> runStream(contractFileId, idempotencyKey, emitter));
         } catch (Exception e) {
             sendQuietly(emitter, "error", Map.of(
                     "code", ResultCodeEnum.FAIL.getCode(),
@@ -139,44 +160,199 @@ public class ContractReviewServiceImpl implements ContractReviewService {
         return emitter;
     }
 
-    private void runStream(Long contractFileId, SseEmitter emitter) {
-        long start = System.currentTimeMillis();
-        ContractFile file;
-        String text;
-        List<ClauseHit> hits;
+    private ContractReview continueOrReturn(ContractReview existing, long start) {
+        if (existing.getStatus() != ReviewStatus.NO_REPORT) {
+            // 幂等：已出报告/待人工/已人审的行直接返回，不再调一次模型
+            return existing;
+        }
+        int retryCount = existing.getRetryCount() == null ? 0 : existing.getRetryCount();
+        if (retryCount >= auditProperties.getMaxRetry()) {
+            throw new LeaseException(ResultCodeEnum.REVIEW_RETRY_EXCEEDED);
+        }
+        Prepared prepared = preparedFromSnapshot(existing);
+        if (prepared == null) prepared = prepare(existing.getContractFileId());
+        existing.setRetryCount(retryCount + 1);
+        clearAttemptResult(existing);
+        existing.setRuleHits(prepared.hits().size());
+        existing.setModel(modelName);
+        existing.setStatus(ReviewStatus.NO_REPORT);
+        contractReviewMapper.updateById(existing);
+        return executeAttempt(existing, prepared, start);
+    }
+
+    private Prepared prepare(Long contractFileId) {
+        ContractFile file = contractFileService.requireById(contractFileId);
+        String text = contractFileService.extractText(contractFileId);
+        List<ClauseHit> hits = clauseRetriever.retrieve(text);
+        return new Prepared(file, text, hits);
+    }
+
+    private Prepared preparedFromSnapshot(ContractReview row) {
+        if (row.getSnapshot() == null || row.getSnapshot().isBlank()) return null;
         try {
-            emitStage(emitter, "extract", "读取合同登记并抽取正文");
-            file = contractFileService.requireById(contractFileId);
-            text = contractFileService.extractText(contractFileId);
-            emitStage(emitter, "retrieve", "检索风险条款规则库");
-            hits = clauseRetriever.retrieve(text);
-        } catch (LeaseException e) {
-            // 704/706 与同步版一致：还没进入审核，不往 contract_review 留行
-            sendQuietly(emitter, "error", Map.of(
-                    "code", e.getCode().getCode(),
-                    "message", e.getCode().getMessage()));
-            emitter.complete();
-            return;
+            ContractReviewSnapshot snapshot = objectMapper.readValue(row.getSnapshot(), ContractReviewSnapshot.class);
+            if (snapshot.text() == null || snapshot.hits() == null) return null;
+            ContractFile file = contractFileService.requireById(row.getContractFileId());
+            return new Prepared(file, snapshot.text(), snapshot.hits());
         } catch (Exception e) {
-            log.error("审核流准备阶段失败 contractFileId={}", contractFileId, e);
-            sendQuietly(emitter, "error", Map.of(
-                    "code", ResultCodeEnum.FAIL.getCode(),
-                    "message", ResultCodeEnum.FAIL.getMessage()));
+            log.warn("审核快照无法解析 reviewId={} reason={}", row.getId(), e.toString());
+            return null;
+        }
+    }
+
+    private ContractReview newRow(Long contractFileId, String key, Prepared prepared) {
+        ContractReview row = new ContractReview();
+        row.setContractFileId(contractFileId);
+        row.setIdempotencyKey(key);
+        row.setRetryCount(0);
+        row.setStatus(ReviewStatus.NO_REPORT);
+        row.setRuleHits(prepared.hits().size());
+        row.setModel(modelName);
+        return row;
+    }
+
+    /** 同步版模型调用与落库；失败行照样更新原行（不新增行），最后统一抛 707 */
+    private ContractReview executeAttempt(ContractReview row, Prepared prepared, long start) {
+        List<ReviewFinding> findings = null;
+        String raw = null;
+        try {
+            ChatResponse response = contractAuditChatClient.prompt()
+                    .user(assemble(prepared.text(), prepared.hits()))
+                    .call()
+                    .chatResponse();
+            raw = response.getResult().getOutput().getText();
+            findings = parse(raw);
+            BigDecimal confidence = confidence(findings, prepared.hits(), prepared.text());
+            row.setStatus(lowConfidence(confidence) ? ReviewStatus.PENDING_MANUAL : ReviewStatus.REPORTED);
+            row.setFindings(objectMapper.writeValueAsString(findings));
+            row.setConfidence(confidence);
+            Usage usage = response.getMetadata() == null ? null : response.getMetadata().getUsage();
+            if (usage != null) {
+                row.setPromptTokens(usage.getPromptTokens());
+                row.setCompletionTokens(usage.getCompletionTokens());
+            }
+        } catch (Exception e) {
+            // 上游报错、返回不带 JSON、JSON 不合规都落这里。堆栈进日志，库里只留一句原因
+            log.error("合同审核未产出报告 contractFileId={}", row.getContractFileId(), e);
+            row.setStatus(ReviewStatus.NO_REPORT);
+            row.setFindings(null);
+            row.setConfidence(null);
+            row.setPromptTokens(null);
+            row.setCompletionTokens(null);
+            row.setErrorMsg(brief(e));
+        } finally {
+            row.setElapsedMs(System.currentTimeMillis() - start);
+            row.setSnapshot(toSnapshotJson(prepared, findings, raw, row.getConfidence(), row.getRetryCount()));
+            contractReviewMapper.updateById(row);
+        }
+        if (row.getStatus() == ReviewStatus.NO_REPORT) {
+            throw new LeaseException(ResultCodeEnum.REVIEW_NO_REPORT);
+        }
+        return row;
+    }
+
+    private void runStream(Long contractFileId, String idempotencyKey, SseEmitter emitter) {
+        long start = System.currentTimeMillis();
+        String key = normalizeKey(contractFileId, idempotencyKey);
+        ContractReview existing = findByKey(key);
+        ContractReview row;
+        Prepared prepared;
+
+        if (existing != null && existing.getStatus() != ReviewStatus.NO_REPORT) {
+            // 幂等：同一键已经出了报告/已转人工，直接推 done，不重复调模型
+            sendQuietly(emitter, "done", existing);
             emitter.complete();
             return;
         }
 
-        ContractReview row = new ContractReview();
-        row.setContractFileId(file.getId());
-        row.setRuleHits(hits.size());
-        row.setModel(modelName);
+        if (existing != null) {
+            int retryCount = existing.getRetryCount() == null ? 0 : existing.getRetryCount();
+            if (retryCount >= auditProperties.getMaxRetry()) {
+                sendQuietly(emitter, "error", Map.of(
+                        "code", ResultCodeEnum.REVIEW_RETRY_EXCEEDED.getCode(),
+                        "message", ResultCodeEnum.REVIEW_RETRY_EXCEEDED.getMessage()));
+                emitter.complete();
+                return;
+            }
+            emitStage(emitter, "extract", "从审核快照恢复正文（不重新抽取）");
+            emitStage(emitter, "retrieve", "从审核快照恢复命中清单（不重新检索）");
+            prepared = preparedFromSnapshot(existing);
+            if (prepared == null) {
+                // 老数据没有快照时退回实时抽取，仍受同一重试上限约束
+                try {
+                    ContractFile file = contractFileService.requireById(contractFileId);
+                    String text = contractFileService.extractText(contractFileId);
+                    prepared = new Prepared(file, text, clauseRetriever.retrieve(text));
+                } catch (LeaseException e) {
+                    sendBusinessError(emitter, e);
+                    return;
+                } catch (Exception e) {
+                    log.error("审核流重试准备阶段失败 contractFileId={}", contractFileId, e);
+                    sendQuietly(emitter, "error", Map.of(
+                            "code", ResultCodeEnum.FAIL.getCode(),
+                            "message", ResultCodeEnum.FAIL.getMessage()));
+                    emitter.complete();
+                    return;
+                }
+            }
+            existing.setRetryCount(retryCount + 1);
+            clearAttemptResult(existing);
+            existing.setRuleHits(prepared.hits().size());
+            existing.setModel(modelName);
+            existing.setStatus(ReviewStatus.NO_REPORT);
+            contractReviewMapper.updateById(existing);
+            row = existing;
+        } else {
+            try {
+                emitStage(emitter, "extract", "读取合同登记并抽取正文");
+                ContractFile file = contractFileService.requireById(contractFileId);
+                String text = contractFileService.extractText(contractFileId);
+                emitStage(emitter, "retrieve", "检索风险条款规则库");
+                List<ClauseHit> hits = clauseRetriever.retrieve(text);
+                prepared = new Prepared(file, text, hits);
+            } catch (LeaseException e) {
+                // 704/706 与同步版一致：还没进入审核，不往 contract_review 留行
+                sendBusinessError(emitter, e);
+                return;
+            } catch (Exception e) {
+                log.error("审核流准备阶段失败 contractFileId={}", contractFileId, e);
+                sendQuietly(emitter, "error", Map.of(
+                        "code", ResultCodeEnum.FAIL.getCode(),
+                        "message", ResultCodeEnum.FAIL.getMessage()));
+                emitter.complete();
+                return;
+            }
+            row = newRow(contractFileId, key, prepared);
+            row.setSnapshot(toSnapshotJson(prepared, null, null, null, 0));
+            try {
+                contractReviewMapper.insert(row);
+            } catch (DuplicateKeyException e) {
+                ContractReview raced = findByKey(key);
+                if (raced != null && raced.getStatus() != ReviewStatus.NO_REPORT) {
+                    sendQuietly(emitter, "done", raced);
+                } else {
+                    sendQuietly(emitter, "error", Map.of(
+                            "code", ResultCodeEnum.FAIL.getCode(),
+                            "message", "并发提交冲突，请重试"));
+                }
+                emitter.complete();
+                return;
+            }
+        }
+
+        runStreamAttempt(row, prepared, start, emitter);
+    }
+
+    private void runStreamAttempt(ContractReview row, Prepared prepared, long start, SseEmitter emitter) {
+        List<ReviewFinding> findings = null;
+        String raw = null;
         boolean failed = false;
         try {
-            emitStage(emitter, "model", "调用模型（规则命中 " + hits.size() + " 条），输出流式返回");
-            StringBuilder raw = new StringBuilder();
+            emitStage(emitter, "model", "调用模型（规则命中 " + prepared.hits().size() + " 条），输出流式返回");
+            StringBuilder rawBuilder = new StringBuilder();
             AtomicReference<Usage> usageRef = new AtomicReference<>();
             contractAuditChatClient.prompt()
-                    .user(assemble(text, hits))
+                    .user(assemble(prepared.text(), prepared.hits()))
                     // 流式下 token 用量要上游在最后一个 chunk 里回传；显式打开 include_usage
                     .options(OpenAiChatOptions.builder().streamUsage(true).build())
                     .stream()
@@ -184,7 +360,7 @@ public class ContractReviewServiceImpl implements ContractReviewService {
                     .doOnNext(response -> {
                         String delta = deltaOf(response);
                         if (delta != null && !delta.isEmpty()) {
-                            raw.append(delta);
+                            rawBuilder.append(delta);
                             sendQuietly(emitter, "delta", Map.of("text", delta));
                         }
                         Usage usage = usageOf(response);
@@ -192,26 +368,46 @@ public class ContractReviewServiceImpl implements ContractReviewService {
                     })
                     .blockLast(Duration.ofSeconds(STREAM_MODEL_TIMEOUT_SECONDS));
 
-            List<ReviewFinding> findings = parse(raw.toString());
-            row.setStatus(ReviewStatus.REPORTED);
+            raw = rawBuilder.toString();
+            findings = parse(raw);
+            BigDecimal confidence = confidence(findings, prepared.hits(), prepared.text());
+            row.setStatus(lowConfidence(confidence) ? ReviewStatus.PENDING_MANUAL : ReviewStatus.REPORTED);
             row.setFindings(objectMapper.writeValueAsString(findings));
-            row.setConfidence(confidence(findings, hits, text));
+            row.setConfidence(confidence);
             Usage usage = usageRef.get();
             if (usage != null) {
                 row.setPromptTokens(usage.getPromptTokens());
                 row.setCompletionTokens(usage.getCompletionTokens());
             }
+            row.setErrorMsg(null);
         } catch (Exception e) {
-            log.error("审核流未产出报告 contractFileId={}", contractFileId, e);
+            log.error("审核流未产出报告 contractFileId={}", row.getContractFileId(), e);
             row.setStatus(ReviewStatus.NO_REPORT);
+            row.setFindings(null);
+            row.setConfidence(null);
+            row.setPromptTokens(null);
+            row.setCompletionTokens(null);
             row.setErrorMsg(brief(e));
             failed = true;
         } finally {
             row.setElapsedMs(System.currentTimeMillis() - start);
-            contractReviewMapper.insert(row);
+            row.setSnapshot(toSnapshotJson(prepared, findings, raw, row.getConfidence(), row.getRetryCount()));
         }
 
-        if (failed) {
+        boolean persisted = true;
+        try {
+            contractReviewMapper.updateById(row);
+        } catch (Exception e) {
+            log.error("审核流结果落库失败 reviewId={}", row.getId(), e);
+            persisted = false;
+        }
+
+        // 无论落库成败都要给流一个终止事件，不能让客户端挂到超时
+        if (!persisted) {
+            sendQuietly(emitter, "error", Map.of(
+                    "code", ResultCodeEnum.DATA_ERROR.getCode(),
+                    "message", ResultCodeEnum.DATA_ERROR.getMessage()));
+        } else if (failed) {
             sendQuietly(emitter, "error", Map.of(
                     "code", ResultCodeEnum.REVIEW_NO_REPORT.getCode(),
                     "message", ResultCodeEnum.REVIEW_NO_REPORT.getMessage(),
@@ -220,6 +416,56 @@ public class ContractReviewServiceImpl implements ContractReviewService {
             sendQuietly(emitter, "done", row);
         }
         emitter.complete();
+    }
+
+    private void sendBusinessError(SseEmitter emitter, LeaseException e) {
+        sendQuietly(emitter, "error", Map.of(
+                "code", e.getCode().getCode(),
+                "message", e.getCode().getMessage()));
+        emitter.complete();
+    }
+
+    private String normalizeKey(Long contractFileId, String idempotencyKey) {
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) return idempotencyKey.trim();
+        return DEFAULT_KEY_PREFIX + contractFileId;
+    }
+
+    private ContractReview findByKey(String idempotencyKey) {
+        return contractReviewMapper.selectOne(new LambdaQueryWrapper<ContractReview>()
+                .eq(ContractReview::getIdempotencyKey, idempotencyKey));
+    }
+
+    private boolean lowConfidence(BigDecimal confidence) {
+        BigDecimal threshold = auditProperties.getConfidenceThreshold();
+        // NULL 不参与阈值判定：findings 为空（无风险点）是 REPORTED，没产出报告是 NO_REPORT；0 才是「出了但全不可信」
+        return confidence != null && threshold != null && confidence.compareTo(threshold) < 0;
+    }
+
+    private void clearAttemptResult(ContractReview row) {
+        row.setFindings(null);
+        row.setConfidence(null);
+        row.setPromptTokens(null);
+        row.setCompletionTokens(null);
+        row.setElapsedMs(null);
+        row.setErrorMsg(null);
+    }
+
+    private String toSnapshotJson(Prepared prepared, List<ReviewFinding> findings, String raw,
+                                  BigDecimal confidence, Integer retryCount) {
+        try {
+            return objectMapper.writeValueAsString(new ContractReviewSnapshot(
+                    prepared.file().getId(),
+                    prepared.text(),
+                    prepared.hits(),
+                    findings,
+                    raw,
+                    confidence,
+                    auditProperties.getConfidenceThreshold(),
+                    retryCount));
+        } catch (Exception e) {
+            log.warn("审核快照序列化失败 contractFileId={} reason={}", prepared.file().getId(), e.toString());
+            return null;
+        }
     }
 
     private void emitStage(SseEmitter emitter, String stage, String message) {

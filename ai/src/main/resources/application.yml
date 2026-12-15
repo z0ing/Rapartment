@@ -31,3 +31,9 @@ minio:
 mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl   # 上传落库的 SQL 要能在控制台看见
+
+# b7：置信度低于阈值转人工；失败/续跑重试上限
+contract:
+  audit:
+    confidence-threshold: 0.90
+    max-retry: 2

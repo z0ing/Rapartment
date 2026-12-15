@@ -49,7 +49,8 @@ public class Knife4jConfiguration {
     public GroupedOpenApi leaseAPI() {
         return GroupedOpenApi.builder().group("租赁信息管理").
                 pathsToMatch(
-                        "/admin/agreement/**"
+                        "/admin/agreement/**",
+                        "/admin/contract/**"
                 ).build();
     }
     @Bean
