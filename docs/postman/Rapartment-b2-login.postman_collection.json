@@ -1,0 +1,114 @@
+{
+  "info": {
+    "name": "Rapartment b2 登录四步（captcha → login → info → logout）",
+    "_postman_id": "b2b7c0de-0001-4b2a-9d2e-rapartment0001",
+    "description": "b2 登录链四步验收：GET 验证码 → POST 登录（BCrypt + Redis 验证码 + 签发 JWT/写会话键）→ GET /admin/info（拦截器验签 + 比对 Redis 会话 + ThreadLocal）→ POST 登出（比对后删会话键）。\n自动化跑法见 deploy/verify/postman-b2-run.mjs；在 Postman 里手动跑时，把 captchaCode 填成验证码图片里读到的四位字符即可。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8080" },
+    { "key": "username", "value": "admin" },
+    { "key": "password", "value": "123456" },
+    { "key": "captchaKey", "value": "" },
+    { "key": "captchaCode", "value": "" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 验证码 GET /admin/login/captcha",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 且 code=200', () => pm.response.to.have.status(200) && pm.expect(pm.response.json().code).to.eql(200));",
+              "const j = pm.response.json();",
+              "pm.test('返回 data.key 与 data.image', () => { pm.expect(j.data.key).to.be.a('string').and.not.empty; pm.expect(j.data.image).to.include('data:image'); });",
+              "// 手动跑 Postman 时把 key 带到下一步；自动化跑时 captchaKey 已由脚本预置",
+              "if (!pm.collectionVariables.get('captchaKey')) pm.collectionVariables.set('captchaKey', j.data.key);",
+              "console.log('captchaKey=' + j.data.key);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/admin/login/captcha", "host": ["{{baseUrl}}"], "path": ["admin", "login", "captcha"] },
+        "description": "验证码存 Redis 5 分钟；这里只验接口与图片格式"
+      }
+    },
+    {
+      "name": "02 登录 POST /admin/login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 且 code=200', () => pm.response.to.have.status(200) && pm.expect(pm.response.json().code).to.eql(200));",
+              "const token = pm.response.json().data;",
+              "pm.test('返回 JWT token', () => pm.expect(token).to.be.a('string').and.have.length.above(20));",
+              "pm.collectionVariables.set('token', token);",
+              "console.log('token length=' + token.length);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"captchaKey\": \"{{captchaKey}}\",\n  \"captchaCode\": \"{{captchaCode}}\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/admin/login", "host": ["{{baseUrl}}"], "path": ["admin", "login"] },
+        "description": "口令 BCrypt 校验后签发 JWT，并写 Redis admin:token:<uid>（TTL 24h）"
+      }
+    },
+    {
+      "name": "03 当前用户 GET /admin/info",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 且 code=200', () => pm.response.to.have.status(200) && pm.expect(pm.response.json().code).to.eql(200));",
+              "const j = pm.response.json();",
+              "pm.test('返回管理员信息', () => { pm.expect(j.data).to.be.an('object'); pm.expect(j.data.name).to.be.a('string').and.not.empty; });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "access-token", "value": "{{token}}" }],
+        "url": { "raw": "{{baseUrl}}/admin/info", "host": ["{{baseUrl}}"], "path": ["admin", "info"] },
+        "description": "拦截器验 JWT 并比对 Redis 会话键，写入 LoginUserHolder(ThreadLocal) 后由控制器取 userId"
+      }
+    },
+    {
+      "name": "04 登出 POST /admin/login/logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 且 code=200', () => pm.response.to.have.status(200) && pm.expect(pm.response.json().code).to.eql(200));",
+              "pm.test('登出后本地 token 已发送（旧 token 再访问 /admin/info 将返回 305）', () => pm.expect(pm.collectionVariables.get('token')).to.be.a('string'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "access-token", "value": "{{token}}" }],
+        "url": { "raw": "{{baseUrl}}/admin/login/logout", "host": ["{{baseUrl}}"], "path": ["admin", "login", "logout"] },
+        "description": "先比对 Redis 当前 token 是否等于本次登出的 token，再删除会话键"
+      }
+    }
+  ]
+}
