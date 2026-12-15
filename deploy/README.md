@@ -1,6 +1,6 @@
-# 部署（b9⑥⑦）
+# 部署（b9⑥⑦ + 前端第六格）
 
-五条服务：`mysql` / `redis` / `minio` / `web-admin` / `ai`。**前端那一格还没写**——它跟 b9④⑤ 的四个页面一起做，这里不放占位容器凑数。
+六条服务：`mysql` / `redis` / `minio` / `web-admin` / `ai` / `frontend`。前端那格由 `Dockerfile.frontend` 构建 Vue 四页，Nginx 托管静态资源并同源反代 `/admin/`、`/ai/`。
 
 ## 一键起
 
@@ -10,13 +10,14 @@ cp .env.example .env      # 填 MYSQL_ROOT_PASSWORD / MINIO_* / JWT_SECRET / LLM
 docker compose up -d --build
 ```
 
-`--build` 只在首次或源码变更后需要。实测（VM 4 vCPU / 3.8 G / 18 G 根盘）：
+`--build` 只在首次或源码变更后需要。前端入口：`http://<宿主机>:8088`（演示账号 `admin / 123456`）。下面时间为**前端第六格加入前**的五服务实测（VM 4 vCPU / 3.8 G / 18 G 根盘），六服务整栈时间待补测：
 
 | 动作 | 结果 |
 |---|---|
 | 首次 build 两个应用镜像 | `rapartment/web-admin:local` 556 MB、`rapartment/ai:local` 590 MB |
 | `docker compose up -d`（空栈起全五服务） | 83 秒到「全部 Started」，两个 Java 容器再约 2 分钟转 healthy |
 | 拉基础镜像 | `maven:3.9-eclipse-temurin-21` 814 MB、`eclipse-temurin:21-jre` 462 MB |
+| 前端镜像 | `Dockerfile.frontend`：`node:20-alpine` 构建 → `nginx:1.27-alpine` 托管，端口 `8088:80` |
 
 ## 容器里的配置从哪来
 
