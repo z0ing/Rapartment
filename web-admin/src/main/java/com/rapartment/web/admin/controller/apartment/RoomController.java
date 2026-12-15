@@ -3,6 +3,7 @@ package com.rapartment.web.admin.controller.apartment;
 import com.rapartment.model.enums.ReleaseStatus;
 import com.rapartment.web.admin.service.RoomInfoService;
 import com.rapartment.web.admin.vo.apartment.room.RoomDetailVo;
+import com.rapartment.web.admin.vo.apartment.room.RoomListItemVo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -10,12 +11,20 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/admin/room")
 public class RoomController {
 
     @Autowired
     private RoomInfoService roomInfoService;
+
+    /** 房源列表页（b9④）：只返回卡片摘要，详情页再走聚合+缓存接口 */
+    @GetMapping("list")
+    public List<RoomListItemVo> list() {
+        return roomInfoService.listRoomItems();
+    }
 
     @GetMapping("detail")
     public RoomDetailVo detail(@RequestParam Long id) {

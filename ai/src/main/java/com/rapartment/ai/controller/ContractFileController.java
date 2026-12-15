@@ -12,12 +12,20 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/ai/contract")
 public class ContractFileController {
 
     @Autowired
     private ContractFileService contractFileService;
+
+    /** 合同审核页左侧列表：最近 20 条登记，不暴露桶内对象枚举 */
+    @GetMapping("list")
+    public Result<List<ContractFile>> list() {
+        return Result.ok(contractFileService.listRecent());
+    }
 
     /** b5④ 入口： multipart 上传，返回登记行。审核链后面几步都拿这里的 id 说话 */
     @PostMapping("upload")

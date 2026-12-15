@@ -26,14 +26,21 @@ import com.rapartment.web.admin.mapper.RoomInfoMapper;
 import com.rapartment.web.admin.mapper.RoomLabelMapper;
 import com.rapartment.web.admin.service.RoomInfoService;
 import com.rapartment.web.admin.vo.apartment.room.RoomDetailVo;
+import com.rapartment.web.admin.vo.apartment.room.RoomListItemVo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class RoomInfoServiceImpl extends ServiceImpl<RoomInfoMapper, RoomInfo> implements RoomInfoService {
@@ -85,6 +92,55 @@ public class RoomInfoServiceImpl extends ServiceImpl<RoomInfoMapper, RoomInfo> i
         stringRedisTemplate.opsForValue().set(cacheKey, toJson(vo),
                 randomTtlMinutes(), TimeUnit.MINUTES);
         return vo;
+    }
+
+    @Override
+    public List<RoomListItemVo> listRoomItems() {
+        List<RoomInfo> rooms = this.list(new LambdaQueryWrapper<RoomInfo>().orderByAsc(RoomInfo::getId));
+        if (rooms.isEmpty()) return Collections.emptyList();
+
+        // 列表页固定三次查询：房间、涉及的公寓、房间图首张。缓存只在详情接口，列表不做逐行 N+1
+        Map<Long, ApartmentInfo> apartments = apartmentMap(rooms);
+        Map<Long, String> covers = coverMap();
+
+        List<RoomListItemVo> items = new ArrayList<>(rooms.size());
+        for (RoomInfo room : rooms) {
+            RoomListItemVo vo = new RoomListItemVo();
+            vo.setId(room.getId());
+            vo.setRoomNumber(room.getRoomNumber());
+            vo.setRent(room.getRent());
+            vo.setIsRelease(room.getIsRelease());
+            vo.setApartmentId(room.getApartmentId());
+            ApartmentInfo apartment = apartments.get(room.getApartmentId());
+            if (apartment != null) {
+                vo.setApartmentName(apartment.getName());
+                vo.setCityName(apartment.getCityName());
+                vo.setDistrictName(apartment.getDistrictName());
+                vo.setAddressDetail(apartment.getAddressDetail());
+            }
+            vo.setCoverUrl(covers.get(room.getId()));
+            items.add(vo);
+        }
+        return items;
+    }
+
+    private Map<Long, ApartmentInfo> apartmentMap(List<RoomInfo> rooms) {
+        List<Long> ids = rooms.stream().map(RoomInfo::getApartmentId)
+                .filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) return Collections.emptyMap();
+        return apartmentInfoMapper.selectBatchIds(ids).stream()
+                .collect(Collectors.toMap(ApartmentInfo::getId, Function.identity()));
+    }
+
+    private Map<Long, String> coverMap() {
+        List<GraphInfo> graphs = graphInfoMapper.selectList(new LambdaQueryWrapper<GraphInfo>()
+                .eq(GraphInfo::getItemType, ItemType.ROOM)
+                .orderByAsc(GraphInfo::getId));
+        Map<Long, String> covers = new HashMap<>();
+        for (GraphInfo graph : graphs) {
+            covers.putIfAbsent(graph.getItemId(), graph.getUrl());
+        }
+        return covers;
     }
 
     @Override

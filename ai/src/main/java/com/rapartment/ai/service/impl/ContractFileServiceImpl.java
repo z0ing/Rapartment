@@ -7,6 +7,7 @@ import com.rapartment.common.exception.LeaseException;
 import com.rapartment.common.result.ResultCodeEnum;
 import com.rapartment.model.entity.ContractFile;
 import com.rapartment.model.mapper.ContractFileMapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.minio.BucketExistsArgs;
 import io.minio.GetObjectArgs;
 import io.minio.MakeBucketArgs;
@@ -21,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -81,6 +83,13 @@ public class ContractFileServiceImpl implements ContractFileService {
         ContractFile record = contractFileMapper.selectById(id);
         if (record == null) throw new LeaseException(ResultCodeEnum.CONTRACT_FILE_NOT_FOUND);
         return record;
+    }
+
+    @Override
+    public List<ContractFile> listRecent() {
+        return contractFileMapper.selectList(new LambdaQueryWrapper<ContractFile>()
+                .orderByDesc(ContractFile::getId)
+                .last("limit 20"));
     }
 
     @Override
