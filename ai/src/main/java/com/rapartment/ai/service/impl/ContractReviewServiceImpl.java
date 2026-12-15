@@ -1,5 +1,6 @@
 package com.rapartment.ai.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rapartment.ai.knowledge.ClauseHit;
@@ -18,12 +19,21 @@ import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.openai.OpenAiChatOptions;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.task.TaskExecutor;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Service
 public class ContractReviewServiceImpl implements ContractReviewService {
@@ -34,6 +44,13 @@ public class ContractReviewServiceImpl implements ContractReviewService {
     private static final int MAX_BODY_CHARS = 6000;
     /** error_msg 列是 varchar(512)，留点余量 */
     private static final int ERROR_MSG_MAX_CHARS = 480;
+    /** SSE 连接上限，略大于模型调用的阻塞上限，保证超时事件由模型这一侧先报出来 */
+    private static final long STREAM_TIMEOUT_MS = 180_000L;
+    private static final long STREAM_MODEL_TIMEOUT_SECONDS = 150L;
+
+    @Autowired
+    @Qualifier("reviewStreamExecutor")
+    private TaskExecutor reviewStreamExecutor;
 
     private final ContractFileService contractFileService;
     private final ClauseRetriever clauseRetriever;
@@ -93,6 +110,150 @@ public class ContractReviewServiceImpl implements ContractReviewService {
         }
         if (row.getStatus() == ReviewStatus.NO_REPORT) throw new LeaseException(ResultCodeEnum.REVIEW_NO_REPORT);
         return row;
+    }
+
+    /**
+     * 流式版本：事件契约固定四种——stage（阶段进度）、delta（模型增量文本）、done（落库后的报告行）、
+     * error（业务码，不透堆栈）。模型走 stream()，但解析/置信度/落库复用同步版同一套私有方法，
+     * 避免「同步链改了、流式链忘了改」两套口径。
+     */
+    @Override
+    public List<ContractReview> listByContract(Long contractFileId) {
+        return contractReviewMapper.selectList(new LambdaQueryWrapper<ContractReview>()
+                .eq(ContractReview::getContractFileId, contractFileId)
+                .orderByDesc(ContractReview::getId));
+    }
+
+    @Override
+    public SseEmitter auditStream(Long contractFileId) {
+        SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MS);
+        emitter.onTimeout(emitter::complete);
+        try {
+            reviewStreamExecutor.execute(() -> runStream(contractFileId, emitter));
+        } catch (Exception e) {
+            sendQuietly(emitter, "error", Map.of(
+                    "code", ResultCodeEnum.FAIL.getCode(),
+                    "message", "审核流排队已满，请稍后再试"));
+            emitter.complete();
+        }
+        return emitter;
+    }
+
+    private void runStream(Long contractFileId, SseEmitter emitter) {
+        long start = System.currentTimeMillis();
+        ContractFile file;
+        String text;
+        List<ClauseHit> hits;
+        try {
+            emitStage(emitter, "extract", "读取合同登记并抽取正文");
+            file = contractFileService.requireById(contractFileId);
+            text = contractFileService.extractText(contractFileId);
+            emitStage(emitter, "retrieve", "检索风险条款规则库");
+            hits = clauseRetriever.retrieve(text);
+        } catch (LeaseException e) {
+            // 704/706 与同步版一致：还没进入审核，不往 contract_review 留行
+            sendQuietly(emitter, "error", Map.of(
+                    "code", e.getCode().getCode(),
+                    "message", e.getCode().getMessage()));
+            emitter.complete();
+            return;
+        } catch (Exception e) {
+            log.error("审核流准备阶段失败 contractFileId={}", contractFileId, e);
+            sendQuietly(emitter, "error", Map.of(
+                    "code", ResultCodeEnum.FAIL.getCode(),
+                    "message", ResultCodeEnum.FAIL.getMessage()));
+            emitter.complete();
+            return;
+        }
+
+        ContractReview row = new ContractReview();
+        row.setContractFileId(file.getId());
+        row.setRuleHits(hits.size());
+        row.setModel(modelName);
+        boolean failed = false;
+        try {
+            emitStage(emitter, "model", "调用模型（规则命中 " + hits.size() + " 条），输出流式返回");
+            StringBuilder raw = new StringBuilder();
+            AtomicReference<Usage> usageRef = new AtomicReference<>();
+            contractAuditChatClient.prompt()
+                    .user(assemble(text, hits))
+                    // 流式下 token 用量要上游在最后一个 chunk 里回传；显式打开 include_usage
+                    .options(OpenAiChatOptions.builder().streamUsage(true).build())
+                    .stream()
+                    .chatResponse()
+                    .doOnNext(response -> {
+                        String delta = deltaOf(response);
+                        if (delta != null && !delta.isEmpty()) {
+                            raw.append(delta);
+                            sendQuietly(emitter, "delta", Map.of("text", delta));
+                        }
+                        Usage usage = usageOf(response);
+                        if (usage != null) usageRef.set(usage);
+                    })
+                    .blockLast(Duration.ofSeconds(STREAM_MODEL_TIMEOUT_SECONDS));
+
+            List<ReviewFinding> findings = parse(raw.toString());
+            row.setStatus(ReviewStatus.REPORTED);
+            row.setFindings(objectMapper.writeValueAsString(findings));
+            row.setConfidence(confidence(findings, hits, text));
+            Usage usage = usageRef.get();
+            if (usage != null) {
+                row.setPromptTokens(usage.getPromptTokens());
+                row.setCompletionTokens(usage.getCompletionTokens());
+            }
+        } catch (Exception e) {
+            log.error("审核流未产出报告 contractFileId={}", contractFileId, e);
+            row.setStatus(ReviewStatus.NO_REPORT);
+            row.setErrorMsg(brief(e));
+            failed = true;
+        } finally {
+            row.setElapsedMs(System.currentTimeMillis() - start);
+            contractReviewMapper.insert(row);
+        }
+
+        if (failed) {
+            sendQuietly(emitter, "error", Map.of(
+                    "code", ResultCodeEnum.REVIEW_NO_REPORT.getCode(),
+                    "message", ResultCodeEnum.REVIEW_NO_REPORT.getMessage(),
+                    "elapsedMs", row.getElapsedMs()));
+        } else {
+            sendQuietly(emitter, "done", row);
+        }
+        emitter.complete();
+    }
+
+    private void emitStage(SseEmitter emitter, String stage, String message) {
+        sendQuietly(emitter, "stage", Map.of("stage", stage, "message", message));
+    }
+
+    /** 浏览器断开/流已关闭时 send 会抛异常；吞掉它让后台链路把报告落完，不因客户端走了产生半截无痕 */
+    private void sendQuietly(SseEmitter emitter, String event, Object data) {
+        try {
+            emitter.send(SseEmitter.event().name(event).data(data, MediaType.APPLICATION_JSON));
+        } catch (Exception e) {
+            log.debug("SSE 推送跳过 event={} reason={}", event, e.toString());
+        }
+    }
+
+    private static String deltaOf(ChatResponse response) {
+        try {
+            if (response == null || response.getResult() == null || response.getResult().getOutput() == null) {
+                return null;
+            }
+            return response.getResult().getOutput().getText();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static Usage usageOf(ChatResponse response) {
+        try {
+            if (response == null || response.getMetadata() == null) return null;
+            Usage usage = response.getMetadata().getUsage();
+            return usage != null && usage.getTotalTokens() != null && usage.getTotalTokens() > 0 ? usage : null;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** 装配 = 正文 + 命中清单 + 输出契约。规则文本不写进系统提示，改规则不动代码 */

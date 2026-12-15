@@ -4,10 +4,15 @@ import com.rapartment.ai.service.ContractReviewService;
 import com.rapartment.common.result.Result;
 import com.rapartment.model.entity.ContractReview;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/ai/contract")
@@ -20,5 +25,17 @@ public class ContractReviewController {
     @PostMapping("{id}/review")
     public Result<ContractReview> audit(@PathVariable Long id) {
         return Result.ok(contractReviewService.audit(id));
+    }
+
+    /** 某份合同的历史报告行，倒序 */
+    @GetMapping("{id}/reviews")
+    public Result<List<ContractReview>> reviews(@PathVariable Long id) {
+        return Result.ok(contractReviewService.listByContract(id));
+    }
+
+    /** b5⑧ 出口：EventSource 只能 GET，所以流式审核单独走 GET；事件名 stage / delta / done / error */
+    @GetMapping(value = "{id}/review/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter auditStream(@PathVariable Long id) {
+        return contractReviewService.auditStream(id);
     }
 }

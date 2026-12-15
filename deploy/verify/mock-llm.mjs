@@ -47,14 +47,45 @@ const server = http.createServer((req, res) => {
       : '```json\n' + JSON.stringify(findings(user), null, 1) + '\n```';
     const promptTokens = Math.ceil(user.length / 2) + 40;
     const completionTokens = Math.ceil(content.length / 2);
+    const usage = { prompt_tokens: promptTokens, completion_tokens: completionTokens, total_tokens: promptTokens + completionTokens };
+    const id = 'chatcmpl-mock-' + Date.now();
+    const model = body.model || 'mock-chat';
+
+    // b5⑧ SSE 验收也要能脱网跑：请求带 stream=true 时按 OpenAI chunk 协议回 SSE
+    if (body.stream === true) {
+      res.writeHead(200, {
+        'content-type': 'text/event-stream',
+        'cache-control': 'no-cache',
+        connection: 'keep-alive'
+      });
+      const base = { id, object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model };
+      const send = chunk => res.write('data: ' + JSON.stringify(chunk) + '\n\n');
+      let offset = 0;
+      const tick = () => {
+        if (offset < content.length) {
+          const piece = content.slice(offset, offset + 24);
+          offset += 24;
+          send({ ...base, choices: [{ index: 0, delta: { content: piece }, finish_reason: null }] });
+          setTimeout(tick, 8);
+          return;
+        }
+        send({ ...base, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] });
+        send({ ...base, choices: [], usage });
+        res.write('data: [DONE]\n\n');
+        res.end();
+      };
+      tick();
+      return;
+    }
+
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({
-      id: 'chatcmpl-mock-' + Date.now(),
+      id,
       object: 'chat.completion',
       created: Math.floor(Date.now() / 1000),
-      model: body.model || 'mock-chat',
+      model,
       choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }],
-      usage: { prompt_tokens: promptTokens, completion_tokens: completionTokens, total_tokens: promptTokens + completionTokens }
+      usage
     }));
   });
 });
