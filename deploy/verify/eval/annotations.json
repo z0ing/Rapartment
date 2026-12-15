@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "description": "b8 条款级评测集标注：由助手按 ai/src/main/resources/clause-rules.yml 的 11 条规则生成样本与标注，需本人复核口径后再对外报数。expectedRules 是该合同里真实存在的风险规则集合（不含模型的 extra 自由发现）。",
+  "rules": [
+    "rent-prepay-all",
+    "repair-shifted-to-tenant",
+    "penalty-daily-rate",
+    "self-help-eviction",
+    "liability-waiver",
+    "unrestricted-entry",
+    "deposit-forfeit",
+    "lease-term-over-20y",
+    "sublease-ban",
+    "renewal-right-waived",
+    "jurisdiction-clause"
+  ],
+  "samples": [
+    {
+      "file": "sample-01.txt",
+      "title": "预付全年租金 + 日 5% 违约金 + 甲方所在地法院",
+      "expectedRules": ["rent-prepay-all", "penalty-daily-rate", "jurisdiction-clause"]
+    },
+    {
+      "file": "sample-02.txt",
+      "title": "维修全转嫁 + 押金不退",
+      "expectedRules": ["repair-shifted-to-tenant", "deposit-forfeit"]
+    },
+    {
+      "file": "sample-03.txt",
+      "title": "停水断电换锁 + 随时进入房屋",
+      "expectedRules": ["self-help-eviction", "unrestricted-entry"]
+    },
+    {
+      "file": "sample-04.txt",
+      "title": "概括免责 + 放弃优先承租权",
+      "expectedRules": ["liability-waiver", "renewal-right-waived"]
+    },
+    {
+      "file": "sample-05.txt",
+      "title": "25 年租期 + 一律禁止转租",
+      "expectedRules": ["lease-term-over-20y", "sublease-ban"]
+    },
+    {
+      "file": "sample-06.txt",
+      "title": "高风险集中样本（6 条规则）",
+      "expectedRules": [
+        "rent-prepay-all",
+        "repair-shifted-to-tenant",
+        "penalty-daily-rate",
+        "self-help-eviction",
+        "liability-waiver",
+        "unrestricted-entry"
+      ]
+    },
+    {
+      "file": "sample-07.txt",
+      "title": "清洁样本：正常租约条款",
+      "expectedRules": []
+    },
+    {
+      "file": "sample-08.txt",
+      "title": "清洁样本：有延迟付款补偿/可转租/房屋所在地法院",
+      "expectedRules": []
+    },
+    {
+      "file": "sample-09.txt",
+      "title": "预付全款 + 押金没收 + 随时进入",
+      "expectedRules": ["rent-prepay-all", "deposit-forfeit", "unrestricted-entry"]
+    },
+    {
+      "file": "sample-10.txt",
+      "title": "维修费用乙方承担 + 断电清退 + 概括免责",
+      "expectedRules": ["repair-shifted-to-tenant", "self-help-eviction", "liability-waiver"]
+    },
+    {
+      "file": "sample-11.txt",
+      "title": "按日 2% 违约金 + 不得转租 + 期满立即腾退",
+      "expectedRules": ["penalty-daily-rate", "sublease-ban", "renewal-right-waived"]
+    },
+    {
+      "file": "sample-12.txt",
+      "title": "22 年租期 + 出租人所在地法院",
+      "expectedRules": ["lease-term-over-20y", "jurisdiction-clause"]
+    }
+  ]
+}
