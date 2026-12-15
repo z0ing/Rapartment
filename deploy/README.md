@@ -10,14 +10,15 @@ cp .env.example .env      # 填 MYSQL_ROOT_PASSWORD / MINIO_* / JWT_SECRET / LLM
 docker compose up -d --build
 ```
 
-`--build` 只在首次或源码变更后需要。前端入口：`http://<宿主机>:8088`（演示账号 `admin / 123456`）。下面时间为**前端第六格加入前**的五服务实测（VM 4 vCPU / 3.8 G / 18 G 根盘），六服务整栈时间待补测：
+`--build` 只在首次或源码变更后需要。前端入口：`http://<宿主机>:8088`（演示账号 `admin / 123456`）。实测（VM 4 vCPU / 3.8 G / 18 G 根盘）：
 
 | 动作 | 结果 |
 |---|---|
 | 首次 build 两个应用镜像 | `rapartment/web-admin:local` 556 MB、`rapartment/ai:local` 590 MB |
-| `docker compose up -d`（空栈起全五服务） | 83 秒到「全部 Started」，两个 Java 容器再约 2 分钟转 healthy |
+| 前端镜像 | `rapartment/frontend:local` 73.8 MB（`node:20-alpine` 构建 → `nginx:1.27-alpine` 托管，端口 `8088:80`） |
+| `docker compose up -d`（空栈起全五服务） | 83 秒到「全部 Started」，两个 Java 容器再约 2 分钟转 healthy（前端第六格加入前实测） |
+| `docker compose up -d`（镜像已构建、数据容器在跑） | 34 秒全部 Started，前端约 20 秒后转 healthy，六容器 `healthy` |
 | 拉基础镜像 | `maven:3.9-eclipse-temurin-21` 814 MB、`eclipse-temurin:21-jre` 462 MB |
-| 前端镜像 | `Dockerfile.frontend`：`node:20-alpine` 构建 → `nginx:1.27-alpine` 托管，端口 `8088:80` |
 
 ## 容器里的配置从哪来
 
@@ -53,3 +54,4 @@ BASE=http://<宿主机>:8081 node deploy/verify/mcp-probe.mjs     # b6 MCP 12 �
 4. 从宿主机外用 Node 打容器端口时，**别复用 keep-alive 连接**（`agent: false`）：经 docker-proxy 的空闲连接会被静默关闭，导致随机的 `ECONNRESET`——[ai-chain.mjs](file:///G:/code/Rapartment/deploy/verify/ai-chain.mjs) 里注释了这件事。
 5. `/admin/ping` 在容器和开发机上一样返 305：拦截器只放行 `/admin/login/**`。要探活用 `/admin/login/captcha`，别拿 ping 当匿名健康端点。
 6. VM 只有 3.8 G 内存，两个 JVM + MySQL 挤在一起，Spring 启动比开发机慢一个量级（root context 63.8 秒 vs 本机 6 秒）。**报耗时数字时必须连机器状态一起报。**
+7. **小内存机上不要 `docker compose up -d --build` 三镜像并发构建**：3.8 G VM 上会直接把系统打挂（实测 SSH/ICMP 全超时，需强制 reset）。先 `docker compose stop`，再逐镜像 `docker compose build frontend` / `web-admin` / `ai`，最后 `docker compose up -d`。
