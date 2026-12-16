@@ -13,3 +13,7 @@ spring:
 mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl   # 每条 SQL 打到控制台
+
+minio:
+  endpoint: http://192.168.12.129:9000
+  bucket: rapartment
