@@ -1,10 +1,19 @@
 package com.rapartment.web.admin.controller.lease;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.rapartment.model.entity.LeaseAgreement;
 import com.rapartment.model.enums.LeaseStatus;
 import com.rapartment.web.admin.service.LeaseAgreementService;
+import com.rapartment.web.admin.vo.agreement.AgreementQueryVo;
+import com.rapartment.web.admin.vo.agreement.AgreementVo;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/admin/agreement")
@@ -17,6 +26,23 @@ public class LeaseAgreementController {
     @PostMapping("save")
     public Long save(@RequestBody LeaseAgreement agreement) {
         return leaseAgreementService.saveAgreement(agreement);
+    }
+
+    @PostMapping("update")
+    public void update(@RequestBody LeaseAgreement agreement) {
+        leaseAgreementService.updateAgreement(agreement);
+    }
+
+    @GetMapping("page")
+    public IPage<AgreementVo> page(@RequestParam long current,
+                                   @RequestParam long size,
+                                   AgreementQueryVo queryVo) {
+        return leaseAgreementService.pageItem(new Page<>(current, size), queryVo);
+    }
+
+    @GetMapping("detail")
+    public AgreementVo detail(@RequestParam Long id) {
+        return leaseAgreementService.getAgreementById(id);
     }
 
     /** 状态码走数字，靠 b4 的 ConverterFactory 转成 LeaseStatus */
