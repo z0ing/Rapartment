@@ -30,7 +30,6 @@
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <mybatis-plus.version>3.5.9</mybatis-plus.version>
-        <swagger.version>2.9.2</swagger.version>
         <jwt.version>0.12.7</jwt.version>
         <easycaptcha.version>1.6.2</easycaptcha.version>
         <minio.version>8.2.0</minio.version>
@@ -82,13 +81,6 @@
                 <artifactId>jjwt-jackson</artifactId>
                 <scope>runtime</scope>
                 <version>${jwt.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-devtools</artifactId>
-                <scope>runtime</scope>
-                <optional>true</optional>
             </dependency>
 
             <!--图形验证码-->
