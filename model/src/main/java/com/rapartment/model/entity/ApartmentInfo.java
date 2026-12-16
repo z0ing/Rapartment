@@ -18,5 +18,6 @@ public class ApartmentInfo extends BaseEntity {
     private String addressDetail;
     private String latitude;
     private String longitude;
+    private String phone;
     private ReleaseStatus isRelease;
 }
