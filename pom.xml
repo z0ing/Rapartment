@@ -34,6 +34,8 @@
         <easycaptcha.version>1.6.2</easycaptcha.version>
         <minio.version>8.2.0</minio.version>
         <knife4j.version>4.5.0</knife4j.version>
+        <!-- knife4j 4.5.0 自带的 springdoc 2.3.0 与 Boot 3.4（Spring 6.2）不兼容，生成文档时抛 NoSuchMethodError -->
+        <springdoc.version>2.8.6</springdoc.version>
         <aliyun.sms.version>2.0.23</aliyun.sms.version>
         <lombok.version>1.18.30</lombok.version>
     </properties>
@@ -61,6 +63,11 @@
                 <groupId>com.github.xiaoymin</groupId>
                 <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
                 <version>${knife4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>${springdoc.version}</version>
             </dependency>
 
             <!--JWT登录认证相关-->
