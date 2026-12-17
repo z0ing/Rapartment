@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.rapartment.common.login.LoginUserHolder;
 import com.rapartment.model.entity.ApartmentFeeValue;
 import com.rapartment.model.entity.ApartmentInfo;
 import com.rapartment.model.entity.ApartmentLabel;
@@ -42,6 +43,7 @@ import com.rapartment.web.app.mapper.RoomInfoMapper;
 import com.rapartment.web.app.mapper.RoomLabelMapper;
 import com.rapartment.web.app.mapper.RoomLeaseTermMapper;
 import com.rapartment.web.app.mapper.RoomPaymentTypeMapper;
+import com.rapartment.web.app.service.HistoryService;
 import com.rapartment.web.app.service.RoomInfoService;
 import com.rapartment.web.app.vo.apartment.ApartmentItemVo;
 import com.rapartment.web.app.vo.attr.AttrValueVo;
@@ -98,6 +100,8 @@ public class RoomInfoServiceImpl extends ServiceImpl<RoomInfoMapper, RoomInfo> i
     private RoomLeaseTermMapper roomLeaseTermMapper;
     @Autowired
     private LeaseTermMapper leaseTermMapper;
+    @Autowired
+    private HistoryService historyService;
 
     @Override
     public IPage<RoomItemVo> pageItem(Page<RoomItemVo> page, RoomQueryVo queryVo) {
@@ -126,6 +130,8 @@ public class RoomInfoServiceImpl extends ServiceImpl<RoomInfoMapper, RoomInfo> i
         vo.setPaymentTypeList(listPaymentTypes(id));
         vo.setFeeValueVoList(listFeeValues(roomInfo.getApartmentId()));
         vo.setLeaseTermList(listLeaseTerms(id));
+        // 打开详情即产生浏览记录，userId 由拦截器塞进 ThreadLocal
+        historyService.saveHistory(LoginUserHolder.getLoginUser().getUserId(), id);
         return vo;
     }
 

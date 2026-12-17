@@ -115,4 +115,27 @@
                      where is_deleted = 0
                        and room_id = #{id})
     </select>
+
+    <resultMap id="HistoryItemVoMap" type="com.rapartment.web.app.vo.history.HistoryItemVo" autoMapping="true">
+        <id column="room_id" property="roomId"/>
+        <collection property="graphVoList" ofType="com.rapartment.web.app.vo.graph.GraphVo"
+                    select="selectGraphListByRoomId" column="room_id"/>
+    </resultMap>
+
+    <select id="selectHistoryItems" resultMap="HistoryItemVoMap">
+        select ri.id room_id,
+               ri.room_number,
+               ri.rent,
+               ai.name apartment_name,
+               ai.province_name,
+               ai.city_name,
+               ai.district_name
+        from room_info ri
+                 left join apartment_info ai on ri.apartment_id = ai.id and ai.is_deleted = 0
+        where ri.is_deleted = 0
+          and ri.id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
 </mapper>
