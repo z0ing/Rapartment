@@ -51,8 +51,11 @@
             <if test="queryVo.districtId != null">
                 and ai.district_id = #{queryVo.districtId}
             </if>
-            <if test="queryVo.minRent != null and queryVo.maxRent != null">
-                and (ri.rent &gt;= #{queryVo.minRent} and ri.rent &lt;= #{queryVo.maxRent})
+            <if test="queryVo.minRent != null">
+                and ri.rent &gt;= #{queryVo.minRent}
+            </if>
+            <if test="queryVo.maxRent != null">
+                and ri.rent &lt;= #{queryVo.maxRent}
             </if>
             <if test="queryVo.paymentTypeId != null">
                 and ri.id in (select room_id
