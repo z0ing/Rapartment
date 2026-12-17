@@ -59,7 +59,7 @@ public class FileServiceImpl implements FileService {
 
             return properties.getEndpoint() + "/" + properties.getBucket() + "/" + objectName;
         } catch (Exception e) {
-            throw new RuntimeException("文件上传失败", e);
+            throw new LeaseException(ResultCodeEnum.SERVICE_ERROR);
         }
     }
 
