@@ -120,13 +120,21 @@ async function search(reset) {
 async function onProvinceChange() {
     filters.cityId = '';
     filters.districtId = '';
-    cities.value = filters.provinceId ? await get('/app/region/city/listByProvinceId?id=' + filters.provinceId) : [];
     districts.value = [];
+    try {
+        cities.value = filters.provinceId ? await get('/app/region/city/listByProvinceId?id=' + filters.provinceId) : [];
+    } catch (e) {
+        error.value = e.message;
+    }
 }
 
 async function onCityChange() {
     filters.districtId = '';
-    districts.value = filters.cityId ? await get('/app/region/district/listByCityId?id=' + filters.cityId) : [];
+    try {
+        districts.value = filters.cityId ? await get('/app/region/district/listByCityId?id=' + filters.cityId) : [];
+    } catch (e) {
+        error.value = e.message;
+    }
 }
 
 onMounted(async () => {

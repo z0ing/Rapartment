@@ -28,7 +28,7 @@
                     <span class="k">证件号</span><span>{{ detail.identificationNumber }}</span>
                     <span class="k">租期</span><span>{{ detail.leaseStartDate }} 至 {{ detail.leaseEndDate }}</span>
                     <span class="k">租期方案</span><span>{{ detail.leaseTermMonthCount }}{{ detail.leaseTermUnit }}</span>
-                    <span class="k">支付方式</span><span>{{ detail.paymentTypeName }}</span>
+                    <span class="k">支付方式</span><span>{{ detail.paymentTypeName || '无' }}</span>
                     <span class="k">押金</span><span>¥{{ money(detail.deposit) }}</span>
                     <span class="k">租金</span><span>¥{{ money(detail.rent) }} /月</span>
                     <span class="k">备注</span><span>{{ detail.additionalInfo || '无' }}</span>
