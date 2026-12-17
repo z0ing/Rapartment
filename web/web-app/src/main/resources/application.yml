@@ -1,0 +1,19 @@
+server:
+  port: 8081
+
+spring:
+  profiles:
+    active: local
+  data:
+    redis:
+      host: 192.168.12.129
+      port: 6379
+      database: 0
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+app:
+  sms:
+    provider: mock   # mock：验证码只打日志；接阿里云时换成 aliyun 并补密钥
