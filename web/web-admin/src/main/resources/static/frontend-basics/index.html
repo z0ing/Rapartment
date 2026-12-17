@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>丛寓 · 前端基础演示</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="page-header">
+    <h1>丛寓 · 前端基础演示</h1>
+    <p class="subtitle">HTML 结构 / CSS 布局 / JS 交互 / fetch 调后台</p>
+</header>
+
+<main class="layout">
+    <section class="card" aria-labelledby="login-title">
+        <h2 id="login-title">登录后台</h2>
+        <form id="login-form">
+            <label for="username">用户名
+                <input id="username" name="username" value="admin" autocomplete="username">
+            </label>
+            <label for="password">密码
+                <input id="password" name="password" type="password" value="123456" autocomplete="current-password">
+            </label>
+            <label for="captcha-code">验证码
+                <span class="captcha-row">
+                    <input id="captcha-code" name="captchaCode" autocomplete="off" placeholder="输入图中字符">
+                    <img id="captcha-img" alt="点击刷新验证码" title="点击刷新" src="">
+                </span>
+            </label>
+            <button type="submit" id="login-btn">登录</button>
+            <p id="login-message" class="message" role="status"></p>
+        </form>
+    </section>
+
+    <section class="card" aria-labelledby="result-title">
+        <h2 id="result-title">接口结果</h2>
+        <div id="user-box" class="user-box" hidden>
+            <span>当前用户：<strong id="user-name"></strong></span>
+            <button id="refresh-btn" type="button">刷新公寓列表</button>
+        </div>
+        <p id="table-message" class="message" role="status"></p>
+        <table id="apartment-table" hidden>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>公寓</th>
+                <th>电话</th>
+                <th>房间数</th>
+                <th>空闲</th>
+                <th>状态</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </section>
+</main>
+
+<footer class="page-footer">
+    <p>数据来源：<code>GET /admin/login/captcha</code>、<code>POST /admin/login</code>、<code>GET /admin/info</code>、<code>GET /admin/apartment/pageItem</code></p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
